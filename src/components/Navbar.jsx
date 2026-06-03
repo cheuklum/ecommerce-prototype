@@ -2,13 +2,7 @@ export default function Navbar({ cartCount, onCartClick }) {
   return (
     <nav className="sticky top-0 z-50 bg-cream border-b border-gold/30 shadow-sm">
       <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-        {/* Logo — replace img src once logo file is in /public */}
-        <div className="flex items-center gap-2">
-          <span className="font-display font-black text-dark-brown text-xl leading-tight tracking-tight">
-            Familiar<br className="hidden" /> Machines & Magic
-          </span>
-          <sup className="text-[9px] font-bold text-dark-brown/60 -mt-3">™</sup>
-        </div>
+        <img src="/fm&m-logo.png" alt="Familiar Machines & Magic" className="h-9 w-auto" />
 
         <button
           onClick={onCartClick}
