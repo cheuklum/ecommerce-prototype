@@ -2,11 +2,48 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&family=Dancing+Script:wght@700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap');
+
+@font-face {
+  font-family: 'Denim Ink';
+  src: url('/fonts/Denim/Denim INK/DenimINK-TRIAL-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Denim Ink';
+  src: url('/fonts/Denim/Denim INK/DenimINK-TRIAL-RegularItalic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+}
+@font-face {
+  font-family: 'Denim Ink';
+  src: url('/fonts/Denim/Denim INK/DenimINK-TRIAL-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Denim Ink';
+  src: url('/fonts/Denim/Denim INK/DenimINK-TRIAL-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Denim Ink';
+  src: url('/fonts/Denim/Denim INK/DenimINK-TRIAL-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Denim Ink';
+  src: url('/fonts/Denim/Denim INK/DenimINK-TRIAL-Heavy.woff2') format('woff2');
+  font-weight: 800;
+  font-style: normal;
+}
 
 @layer base {
   body {
-    font-family: 'Nunito', sans-serif;
+    font-family: 'Denim Ink', sans-serif;
     background-color: #F6F6EF;
     color: #561815;
   }

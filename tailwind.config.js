@@ -13,7 +13,7 @@ export default {
         'deep-brown': '#471F1D',
       },
       fontFamily: {
-        display: ['"Nunito"', 'sans-serif'],
+        display: ['"Denim Ink"', 'sans-serif'],
         script: ['"Dancing Script"', 'cursive'],
       },
     },
