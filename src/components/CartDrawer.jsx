@@ -6,7 +6,7 @@ export default function CartDrawer({ cart, onClose, onRemove, onUpdateQty }) {
       <div className="absolute inset-0 bg-dark-brown/20 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full max-w-sm bg-cream h-full shadow-2xl flex flex-col border-l border-gold/20">
         <div className="flex items-center justify-between px-6 py-5 border-b border-gold/20">
-          <h2 className="font-display font-black text-dark-brown text-lg">Your Cart</h2>
+          <h2 className="font-display font-medium text-dark-brown text-lg">Your Cart</h2>
           <button onClick={onClose} className="text-dark-brown/40 hover:text-dark-brown text-2xl leading-none transition-colors">&times;</button>
         </div>
 

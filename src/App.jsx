@@ -44,7 +44,7 @@ export default function App() {
       <section className="relative overflow-hidden bg-gradient-to-br from-coral via-[#FF9E70] to-[#471F1D] text-cream">
         <div className="max-w-6xl mx-auto px-6 py-24 text-center relative z-10">
           <p className="text-sm font-bold uppercase tracking-[0.25em] text-cream/70 mb-4">Version 01 — Now Available</p>
-          <h1 className="font-display font-black text-5xl md:text-7xl leading-tight mb-6">
+          <h1 className="font-display font-medium text-5xl md:text-7xl leading-tight mb-6">
             The smartest thing our<br />
             <span className="font-script text-brand-yellow text-6xl md:text-8xl">intelligence</span>
             <br />does is care.
@@ -78,7 +78,7 @@ export default function App() {
             { label: 'Always There', desc: 'A gentle nudge, quiet company, or just a tail wiggle.' },
           ].map((item) => (
             <div key={item.label}>
-              <p className="font-display font-black text-coral text-base uppercase tracking-wide mb-1">{item.label}</p>
+              <p className="font-display font-medium text-coral text-base uppercase tracking-wide mb-1">{item.label}</p>
               <p className="text-cream/60 text-sm leading-relaxed">{item.desc}</p>
             </div>
           ))}
@@ -88,7 +88,7 @@ export default function App() {
       {/* Shop */}
       <main id="shop" className="max-w-6xl mx-auto px-6 py-16">
         <div className="mb-10">
-          <h2 className="font-display font-black text-dark-brown text-3xl mb-1">Shop Familiars</h2>
+          <h2 className="font-display font-medium text-dark-brown text-3xl mb-1">Shop Familiars</h2>
           <p className="text-dark-brown/50 font-medium">Companions, accessories, and care plans.</p>
         </div>
 
@@ -131,7 +131,7 @@ export default function App() {
 
       {/* Footer */}
       <footer className="border-t border-gold/20 py-10 text-center">
-        <p className="font-display font-black text-dark-brown text-sm mb-1">Familiar Machines & Magic™</p>
+        <p className="font-display font-medium text-dark-brown text-sm mb-1">Familiar Machines & Magic™</p>
         <p className="text-dark-brown/40 text-xs font-medium">The future we deserve is caring.</p>
       </footer>
 
