@@ -3,52 +3,57 @@ export default function CartDrawer({ cart, onClose, onRemove, onUpdateQty }) {
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative w-full max-w-sm bg-white h-full shadow-xl flex flex-col">
-        <div className="flex items-center justify-between p-4 border-b">
-          <h2 className="text-lg font-semibold">Your Cart</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-700 text-2xl leading-none">&times;</button>
+      <div className="absolute inset-0 bg-dark-brown/20 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative w-full max-w-sm bg-cream h-full shadow-2xl flex flex-col border-l border-gold/20">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-gold/20">
+          <h2 className="font-display font-black text-dark-brown text-lg">Your Cart</h2>
+          <button onClick={onClose} className="text-dark-brown/40 hover:text-dark-brown text-2xl leading-none transition-colors">&times;</button>
         </div>
 
         {cart.length === 0 ? (
-          <div className="flex-1 flex items-center justify-center text-gray-400">Your cart is empty</div>
+          <div className="flex-1 flex flex-col items-center justify-center gap-3 text-dark-brown/40 px-6 text-center">
+            <span className="text-5xl">🧡</span>
+            <p className="font-semibold">Your cart is empty</p>
+            <p className="text-sm">Add a Familiar to get started</p>
+          </div>
         ) : (
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
             {cart.map((item) => (
               <div key={item.id} className="flex gap-3 items-center">
-                <img src={item.image} alt={item.name} className="w-16 h-16 rounded-xl object-cover bg-gray-50" />
+                <img src={item.image} alt={item.name} className="w-16 h-16 rounded-2xl object-cover bg-brand-yellow/20 flex-shrink-0" />
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm truncate">{item.name}</p>
-                  <p className="text-gray-500 text-sm">${item.price}</p>
-                  <div className="flex items-center gap-2 mt-1">
+                  <p className="font-bold text-dark-brown text-sm leading-snug truncate">{item.name}</p>
+                  <p className="text-dark-brown/50 text-sm font-semibold">${item.price}</p>
+                  <div className="flex items-center gap-2 mt-1.5">
                     <button
                       onClick={() => onUpdateQty(item.id, item.qty - 1)}
-                      className="w-6 h-6 rounded-full border border-gray-300 text-sm flex items-center justify-center hover:bg-gray-100"
+                      className="w-6 h-6 rounded-full border border-gold/40 text-sm flex items-center justify-center hover:bg-gold/20 text-dark-brown transition-colors"
                     >−</button>
-                    <span className="text-sm w-4 text-center">{item.qty}</span>
+                    <span className="text-sm font-bold text-dark-brown w-4 text-center">{item.qty}</span>
                     <button
                       onClick={() => onUpdateQty(item.id, item.qty + 1)}
-                      className="w-6 h-6 rounded-full border border-gray-300 text-sm flex items-center justify-center hover:bg-gray-100"
+                      className="w-6 h-6 rounded-full border border-gold/40 text-sm flex items-center justify-center hover:bg-gold/20 text-dark-brown transition-colors"
                     >+</button>
                   </div>
                 </div>
-                <button onClick={() => onRemove(item.id)} className="text-gray-300 hover:text-red-400 text-lg">×</button>
+                <button onClick={() => onRemove(item.id)} className="text-gold/60 hover:text-coral text-lg transition-colors flex-shrink-0">×</button>
               </div>
             ))}
           </div>
         )}
 
-        <div className="p-4 border-t">
-          <div className="flex justify-between text-sm text-gray-500 mb-1">
+        <div className="px-6 py-5 border-t border-gold/20 space-y-3">
+          <div className="flex justify-between text-sm font-semibold text-dark-brown/60">
             <span>Subtotal</span>
             <span>${total.toFixed(2)}</span>
           </div>
           <button
             disabled={cart.length === 0}
-            className="w-full py-3 bg-black text-white rounded-full font-medium hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="w-full py-3 bg-dark-brown text-cream rounded-full font-black text-sm hover:bg-deep-brown disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           >
             Checkout
           </button>
+          <p className="text-center text-xs text-dark-brown/40 font-medium">The future we deserve is caring.</p>
         </div>
       </div>
     </div>
