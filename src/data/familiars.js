@@ -18,25 +18,39 @@ export const familiarTypes = [
 ]
 
 // Scatter Familiars across the canvas at pseudo-random positions/sizes.
-// Spread on a jittered 4-column grid so Familiars never overlap.
+// Loose, organic columns: staggered vertical offsets + wide size variance,
+// so it scatters naturally instead of reading like a grid.
 const positions = [
-  { x: 16, y: 14, s: 1.2, r: -4 },
-  { x: 40, y: 12, s: 0.95, r: 6 },
-  { x: 62, y: 16, s: 1.3, r: -2 },
-  { x: 84, y: 13, s: 1.0, r: 5 },
-
-  { x: 14, y: 38, s: 1.0, r: 3 },
-  { x: 38, y: 40, s: 1.25, r: -6 },
-  { x: 61, y: 37, s: 0.95, r: 2 },
-  { x: 85, y: 39, s: 1.2, r: -3 },
-
-  { x: 17, y: 62, s: 1.3, r: 4 },
-  { x: 39, y: 64, s: 1.0, r: -5 },
-  { x: 62, y: 61, s: 1.25, r: 3 },
-  { x: 84, y: 63, s: 0.95, r: -2 },
-
-  { x: 28, y: 85, s: 1.1, r: 5 },
-  { x: 72, y: 86, s: 1.15, r: -4 },
+  // column ~7
+  { x: 6, y: 10, s: 0.7, r: -5 },
+  { x: 9, y: 40, s: 1.25, r: 4 },
+  { x: 5, y: 71, s: 0.5, r: -3 },
+  { x: 10, y: 90, s: 1.0, r: 6 },
+  // column ~21
+  { x: 22, y: 23, s: 0.5, r: 7 },
+  { x: 19, y: 53, s: 1.35, r: -4 },
+  { x: 23, y: 84, s: 0.8, r: 3 },
+  // column ~35
+  { x: 36, y: 9, s: 1.15, r: -2 },
+  { x: 33, y: 38, s: 0.55, r: 5 },
+  { x: 37, y: 65, s: 1.3, r: -6 },
+  { x: 34, y: 93, s: 0.45, r: 2 },
+  // column ~49
+  { x: 50, y: 27, s: 0.9, r: 4 },
+  { x: 47, y: 57, s: 0.5, r: -5 },
+  { x: 51, y: 85, s: 1.2, r: 3 },
+  // column ~63
+  { x: 64, y: 13, s: 0.6, r: -3 },
+  { x: 61, y: 44, s: 1.3, r: 5 },
+  { x: 65, y: 75, s: 0.7, r: -4 },
+  // column ~77
+  { x: 78, y: 25, s: 1.05, r: 4 },
+  { x: 75, y: 55, s: 0.5, r: -6 },
+  { x: 79, y: 83, s: 1.3, r: 3 },
+  // column ~91
+  { x: 92, y: 11, s: 0.75, r: -4 },
+  { x: 89, y: 41, s: 1.15, r: 5 },
+  { x: 93, y: 72, s: 0.55, r: -3 },
 ]
 
 export const familiars = positions.map((pos, i) => ({
