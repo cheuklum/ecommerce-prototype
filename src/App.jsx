@@ -145,11 +145,11 @@ function ExperienceView({ offset, dragging, selected, setSelected, moved, onPoin
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
-                    className="absolute left-2 top-[62%] whitespace-nowrap pointer-events-none text-dark-brown flex items-baseline gap-2"
-                    style={{ transform: 'rotate(-26deg) skewX(18deg)', transformOrigin: 'left top' }}
+                    className="absolute whitespace-nowrap pointer-events-none text-dark-brown flex items-baseline gap-2"
+                    style={{ left: '-3.5rem', top: '104%', transform: 'rotate(-26deg) skewX(18deg)', transformOrigin: 'left top' }}
                   >
                     <span className="font-display font-bold text-2xl leading-none">{f.name}</span>
-                    <span className="font-display text-lg leading-none text-dark-brown/70">{f.collection}</span>
+                    <span className="font-display text-lg leading-none text-dark-brown/70">Breed</span>
                   </motion.figcaption>
                 )}
               </AnimatePresence>
