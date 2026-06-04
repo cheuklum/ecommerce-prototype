@@ -137,16 +137,19 @@ function ExperienceView({ offset, dragging, selected, setSelected, moved, onPoin
                 transition={spring}
                 className="w-44 h-44 object-contain drop-shadow-xl cursor-pointer"
               />
-              {/* Tooltip */}
+              {/* Isometric ground label */}
               <AnimatePresence>
                 {hovered === f.id && !selected && (
                   <motion.figcaption
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 6 }}
-                    className="absolute left-1/2 -translate-x-1/2 -bottom-9 whitespace-nowrap bg-dark-brown text-cream text-xs font-medium px-3 py-1.5 rounded-full pointer-events-none"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="absolute left-2 top-[62%] whitespace-nowrap pointer-events-none text-dark-brown flex items-baseline gap-2"
+                    style={{ transform: 'rotate(-26deg) skewX(18deg)', transformOrigin: 'left top' }}
                   >
-                    {f.name}
+                    <span className="font-display font-bold text-2xl leading-none">{f.name}</span>
+                    <span className="font-display text-lg leading-none text-dark-brown/70">{f.collection}</span>
                   </motion.figcaption>
                 )}
               </AnimatePresence>
