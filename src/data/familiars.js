@@ -2,6 +2,7 @@ import familiar1 from '../assets/familiar-1.png'
 import familiar2 from '../assets/familiar-2.png'
 import familiar3 from '../assets/familiar-3.png'
 import familiar4 from '../assets/familiar-4.png'
+import emberStretch from '../assets/familiar-4-stretch.webm' // bg keyed to transparent (VP9 alpha)
 
 // 360° spin frames (drag-to-rotate in the detail panel). Sorted by filename so
 // they play in rotation order. Add a similar set + `frames` field to give any
@@ -45,6 +46,7 @@ export const familiarTypes = [
     detail:
       'Warm clay coat with a soft spine. Ember runs warm to the touch and wiggles when it senses you are excited.',
     frames: ember360,
+    video: emberStretch, // plays in the experience view when this is the center hero
   },
 ]
 

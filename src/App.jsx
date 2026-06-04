@@ -64,6 +64,7 @@ export default function App() {
   const [diagonalDeg, setDiagonalDeg] = useState(26)
   const [jitterX, setJitterX] = useState(0.5)
   const [jitterY, setJitterY] = useState(2.0)
+  const [playMode, setPlayMode] = useState('auto') // 'auto' | 'hover' — hero video playback
   const positions = useMemo(
     () => buildTempPositions({ diagonalDeg, spacing, jitterX, jitterY }),
     [diagonalDeg, spacing, jitterX, jitterY]
@@ -104,6 +105,7 @@ export default function App() {
             key="experience"
             familiars={familiars}
             finalZoom={finalZoom}
+            playMode={playMode}
             offset={offset}
             dragging={dragging}
             selected={selected}
@@ -133,13 +135,14 @@ export default function App() {
         diagonalDeg={diagonalDeg} setDiagonalDeg={setDiagonalDeg}
         jitterX={jitterX} setJitterX={setJitterX}
         jitterY={jitterY} setJitterY={setJitterY}
+        playMode={playMode} setPlayMode={setPlayMode}
         positions={positions}
       />
     </div>
   )
 }
 
-function ExperienceView({ familiars, finalZoom, offset, dragging, selected, setSelected, moved, onPointerDown, onPointerMove, onPointerUp, onGrid }) {
+function ExperienceView({ familiars, finalZoom, playMode, offset, dragging, selected, setSelected, moved, onPointerDown, onPointerMove, onPointerUp, onGrid }) {
   const [hovered, setHovered] = useState(null)
   const [introDone, setIntroDone] = useState(false)
 
@@ -209,15 +212,26 @@ function ExperienceView({ familiars, finalZoom, offset, dragging, selected, setS
               onPointerLeave={() => setHovered(null)}
               onClick={() => { if (!moved.current) setSelected(f) }}
             >
-              <motion.img
-                src={f.img}
-                alt={f.name}
-                draggable={false}
-                style={{ rotate: f.r }}
-                whileHover={{ scale: 1.12 }}
-                transition={spring}
-                className="w-44 h-44 object-contain drop-shadow-xl cursor-pointer"
-              />
+              {f.hero && f.video ? (
+                // center hero plays its looping stretch video (no shadow, so it
+                // blends into the cream). Stays on frame 1 until the intro zoom
+                // finishes, then loops (auto) or plays only on hover.
+                <HeroVideo
+                  src={f.video}
+                  rotate={f.r}
+                  playing={introDone && (playMode === 'auto' || hovered === f.id)}
+                />
+              ) : (
+                <motion.img
+                  src={f.img}
+                  alt={f.name}
+                  draggable={false}
+                  style={{ rotate: f.r }}
+                  whileHover={{ scale: 1.12 }}
+                  transition={spring}
+                  className="w-44 h-44 object-contain drop-shadow-xl cursor-pointer"
+                />
+              )}
               {/* Isometric ground label */}
               <AnimatePresence>
                 {hovered === f.id && !selected && (
@@ -226,8 +240,8 @@ function ExperienceView({ familiars, finalZoom, offset, dragging, selected, setS
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
-                    className="absolute whitespace-nowrap pointer-events-none text-dark-brown flex flex-col leading-none"
-                    style={{ left: '-4.5rem', top: '104%', transform: 'rotate(-26deg) skewX(18deg)', transformOrigin: 'left top' }}
+                    className="absolute z-20 whitespace-nowrap pointer-events-none text-dark-brown flex flex-col leading-none"
+                    style={{ left: '-2.5rem', top: '90%', transform: 'rotate(-26deg) skewX(18deg)', transformOrigin: 'left top' }}
                   >
                     <span className="font-display font-bold text-xs">{f.name}</span>
                     <span className="font-display text-[9px] text-right text-dark-brown/70 mt-0.5">Breed</span>
@@ -266,6 +280,40 @@ function ExperienceView({ familiars, finalZoom, offset, dragging, selected, setS
         <span>✛</span> Drag to explore
       </motion.div>
     </motion.div>
+  )
+}
+
+// Center-hero looping video. Controlled play/pause: stays on frame 1 whenever
+// `playing` is false (during the intro zoom, or when not hovered in hover mode),
+// and plays/loops when true. Scaled 1.2x but the 176px box is unchanged so the
+// figure stays centered.
+function HeroVideo({ src, rotate, playing }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const v = ref.current
+    if (!v) return
+    if (playing) {
+      v.play?.().catch(() => {})
+    } else {
+      v.pause?.()
+      try { v.currentTime = 0 } catch (e) { /* not ready yet */ }
+    }
+  }, [playing])
+  return (
+    <motion.video
+      ref={ref}
+      src={src}
+      loop
+      muted
+      playsInline
+      preload="auto"
+      draggable={false}
+      initial={{ scale: 1.2, rotate }}
+      animate={{ scale: 1.2, rotate }}
+      whileHover={{ scale: 1.34 }}
+      transition={spring}
+      className="w-44 h-44 object-contain cursor-pointer"
+    />
   )
 }
 
@@ -476,7 +524,7 @@ function GridView({ onExperience }) {
 }
 
 // ─── TEMP: floating, collapsible tuning panel ────────────────────────────────
-function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagonalDeg, setDiagonalDeg, jitterX, setJitterX, jitterY, setJitterY, positions }) {
+function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagonalDeg, setDiagonalDeg, jitterX, setJitterX, jitterY, setJitterY, playMode, setPlayMode, positions }) {
   const [collapsed, setCollapsed] = useState(false)
   const [copied, setCopied] = useState(false)
 
@@ -539,6 +587,28 @@ function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagon
               />
             </label>
           ))}
+
+          {/* hero video playback toggle */}
+          <div style={{ marginBottom: 12 }}>
+            <div style={{ marginBottom: 5 }}>Hero video</div>
+            <div style={{ display: 'flex', gap: 6 }}>
+              {[['auto', 'Auto loop'], ['hover', 'On hover']].map(([mode, label]) => (
+                <button
+                  key={mode}
+                  onClick={() => setPlayMode(mode)}
+                  style={{
+                    flex: 1, padding: '6px 0', borderRadius: 6, border: 'none', cursor: 'pointer',
+                    fontSize: 11, fontWeight: 600,
+                    background: playMode === mode ? '#E07A5F' : 'rgba(255,255,255,0.1)',
+                    color: playMode === mode ? '#fff' : '#F6F6EF',
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <button
             onClick={copyPositions}
             style={{
