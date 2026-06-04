@@ -204,7 +204,7 @@ function DetailPanel({ familiar, onClose }) {
         exit={{ x: '-100%' }}
         transition={{ type: 'spring', stiffness: 200, damping: 30 }}
         style={{ backgroundColor: '#F6F6EF' }}
-        className="absolute top-0 left-0 z-40 w-1/2 h-full border-r border-dark-brown/10 px-10 py-20 flex flex-col"
+        className="absolute top-0 left-0 z-40 w-1/2 h-full bg-white border-r border-dark-brown/10 shadow-2xl px-10 py-20 flex flex-col"
       >
         <h1 className="font-display font-medium text-dark-brown text-6xl md:text-7xl leading-none mb-4">
           {familiar.name}
