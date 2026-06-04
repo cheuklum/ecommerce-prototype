@@ -272,6 +272,7 @@ function ExperienceView({ familiars, finalZoom, offset, dragging, selected, setS
 // Drag-to-rotate 360 viewer. Horizontal drag scrubs through the frame sequence.
 function Spin360({ frames, alt }) {
   const [index, setIndex] = useState(0)
+  const [cursor, setCursor] = useState({ x: 0, y: 0, show: false })
   const drag = useRef(null)
 
   // preload every frame so scrubbing never flickers
@@ -289,10 +290,12 @@ function Spin360({ frames, alt }) {
     e.currentTarget.setPointerCapture?.(e.pointerId)
   }
   const onPointerMove = (e) => {
+    setCursor({ x: e.clientX, y: e.clientY, show: true })
     if (!drag.current) return
     const dx = e.clientX - drag.current.x
     const pxPerFrame = 8 // ~576px drag = one full turn (72 frames)
-    let next = drag.current.index + Math.round(dx / pxPerFrame)
+    // subtract so the creature rotates the same direction you drag
+    let next = drag.current.index - Math.round(dx / pxPerFrame)
     next = ((next % frames.length) + frames.length) % frames.length
     setIndex(next)
   }
@@ -316,12 +319,24 @@ function Spin360({ frames, alt }) {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
-        onPointerLeave={endDrag}
-        className="max-h-[50vh] w-auto object-contain cursor-grab active:cursor-grabbing touch-none"
+        onPointerEnter={(e) => setCursor({ x: e.clientX, y: e.clientY, show: true })}
+        onPointerLeave={(e) => { setCursor((c) => ({ ...c, show: false })); endDrag(e) }}
+        className="max-h-[75vh] w-auto object-contain cursor-none touch-none"
       />
-      <span className="mt-3 text-xs text-dark-brown/40 flex items-center gap-1.5 pointer-events-none">
-        <span>↔</span> drag to rotate
-      </span>
+
+      {/* custom "Drag" cursor that follows the pointer over the frames */}
+      {cursor.show && (
+        <div
+          className="fixed z-[60] pointer-events-none flex items-center justify-center rounded-full text-sm font-medium"
+          style={{
+            left: cursor.x, top: cursor.y, transform: 'translate(-50%, -50%)',
+            width: 96, height: 96, backgroundColor: '#F6F6EF', color: '#561815',
+            boxShadow: '0 10px 30px rgba(86,24,21,0.18)',
+          }}
+        >
+          Drag
+        </div>
+      )}
     </motion.div>
   )
 }
@@ -347,7 +362,7 @@ function DetailPanel({ familiar, onClose }) {
         style={{ backgroundColor: '#F6F6EF' }}
         className="absolute top-0 left-0 z-40 w-1/2 h-full bg-white border-r border-dark-brown/10 shadow-2xl px-10 py-20 flex flex-col"
       >
-        <h1 className="font-display font-medium text-dark-brown text-6xl md:text-7xl leading-none mb-4">
+        <h1 className="relative z-10 font-display font-medium text-dark-brown text-6xl md:text-7xl leading-none mb-4">
           {familiar.name}
         </h1>
 
@@ -382,7 +397,7 @@ function DetailPanel({ familiar, onClose }) {
           </div>
         </div>
 
-        <div className="mt-6">
+        <div className="relative z-10 mt-6">
           <p className="text-sm text-dark-brown/60 max-w-md leading-relaxed mb-4">{familiar.detail}</p>
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-dark-brown">{familiar.spec}</span>
