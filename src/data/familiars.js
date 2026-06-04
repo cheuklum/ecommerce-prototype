@@ -1,6 +1,19 @@
+import familiar1 from '../assets/familiar-1.png'
+import familiar2 from '../assets/familiar-2.png'
+import familiar3 from '../assets/familiar-3.png'
+import familiar4 from '../assets/familiar-4.png'
+
 export const familiarTypes = [
   {
-    img: '/familiar-2.png',
+    img: familiar1,
+    name: 'Sol Mint',
+    collection: 'Spotted Series',
+    spec: 'Familiar ø 28 · v01',
+    detail:
+      'A sherpa-fleece companion in spotted mint. Sol reads the room — softening its glow when you settle, perking up when you do.',
+  },
+  {
+    img: familiar2,
     name: 'Indigo Frost',
     collection: 'Frost Series',
     spec: 'Familiar ø 26 · v01',
@@ -8,12 +21,20 @@ export const familiarTypes = [
       'Deep frost-blue coat with a pale underbelly. Indigo keeps quiet company, leaning into your routines a little more each day.',
   },
   {
-    img: '/familiar-3.png',
+    img: familiar3,
     name: 'Otto Scholar',
     collection: 'Scholar Series',
     spec: 'Familiar ø 27 · v02',
     detail:
       'Spectacled and scarfed. Otto is the thoughtful one — gentle nudges, slow blinks, and a head tilt when you smile.',
+  },
+  {
+    img: familiar4,
+    name: 'Ember Clay',
+    collection: 'Clay Series',
+    spec: 'Familiar ø 25 · v02',
+    detail:
+      'Warm clay coat with a soft spine. Ember runs warm to the touch and wiggles when it senses you are excited.',
   },
 ]
 
