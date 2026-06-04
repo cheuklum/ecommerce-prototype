@@ -82,7 +82,7 @@ function ExperienceView({ offset, dragging, selected, setSelected, moved, onPoin
         className="absolute top-6 left-1/2 -translate-x-1/2 z-40"
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 1.0, ...spring }}
+        transition={{ delay: 1.9, ...spring }}
       >
         <button
           onClick={onGrid}
@@ -104,9 +104,9 @@ function ExperienceView({ offset, dragging, selected, setSelected, moved, onPoin
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerLeave={onPointerUp}
-        initial={{ scale: 0.6 }}
-        animate={{ scale: 1 }}
-        transition={{ delay: 0.3, duration: 1.0, ease: [0.22, 1, 0.36, 1] }}
+        initial={{ scale: 0.78 }}
+        animate={{ scale: [0.78, 0.78, 1.5] }}
+        transition={{ duration: 3.6, times: [0, 0.55, 1], ease: [0.22, 1, 0.36, 1] }}
       >
         <div
           className="absolute"
@@ -123,7 +123,7 @@ function ExperienceView({ offset, dragging, selected, setSelected, moved, onPoin
               style={{ left: `${f.x}%`, top: `${f.y}%` }}
               initial={{ opacity: 0, scale: 0 }}
               animate={{ opacity: selected && selected.id === f.id ? 0 : 1, scale: selected && selected.id === f.id ? 0 : f.s }}
-              transition={{ delay: 0.4 + i * 0.06, ...spring }}
+              transition={selected && selected.id === f.id ? { ...spring } : { delay: 0.4 + i * 0.06, ...spring }}
               onPointerEnter={() => setHovered(f.id)}
               onPointerLeave={() => setHovered(null)}
               onClick={() => { if (!moved.current) setSelected(f) }}
@@ -160,7 +160,7 @@ function ExperienceView({ offset, dragging, selected, setSelected, moved, onPoin
         className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-stretch"
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 1.1, ...spring }}
+        transition={{ delay: 2.0, ...spring }}
       >
         <button className="flex items-center gap-2 bg-dark-brown text-cream rounded-l-xl pl-3 pr-4 py-2.5">
           <span className="flex flex-col gap-1">
@@ -177,7 +177,7 @@ function ExperienceView({ offset, dragging, selected, setSelected, moved, onPoin
       {/* Drag hint */}
       <motion.div
         className="absolute bottom-8 right-8 z-40 flex items-center gap-2 text-sm font-medium text-dark-brown/50"
-        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.3 }}
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.2 }}
       >
         <span>✛</span> Drag to explore
       </motion.div>
@@ -192,7 +192,7 @@ function DetailPanel({ familiar, onClose }) {
       <motion.button
         onClick={onClose}
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-        transition={{ delay: 0.3 }}
+        transition={{ delay: 0.5 }}
         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-12 h-12 bg-white border border-dark-brown/15 flex items-center justify-center text-dark-brown text-xl hover:bg-cream transition-colors"
       >
         ✕
@@ -202,7 +202,7 @@ function DetailPanel({ familiar, onClose }) {
         initial={{ x: '-100%' }}
         animate={{ x: 0 }}
         exit={{ x: '-100%' }}
-        transition={{ type: 'spring', stiffness: 200, damping: 30 }}
+        transition={{ type: 'spring', stiffness: 200, damping: 30, delay: 0.35 }}
         style={{ backgroundColor: '#F6F6EF' }}
         className="absolute top-0 left-0 z-40 w-1/2 h-full bg-white border-r border-dark-brown/10 shadow-2xl px-10 py-20 flex flex-col"
       >
