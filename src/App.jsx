@@ -135,7 +135,7 @@ function ExperienceView({ offset, dragging, selected, setSelected, moved, onPoin
                 style={{ rotate: f.r }}
                 whileHover={{ scale: 1.12 }}
                 transition={spring}
-                className="w-40 h-40 object-contain drop-shadow-xl cursor-pointer"
+                className="w-48 h-48 object-contain drop-shadow-xl cursor-pointer"
               />
               {/* Tooltip */}
               <AnimatePresence>
