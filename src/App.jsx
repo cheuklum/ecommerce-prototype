@@ -1,8 +1,53 @@
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useMemo, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { familiars, familiarTypes } from './data/familiars'
+import { familiarTypes } from './data/familiars'
 
 const spring = { type: 'spring', stiffness: 260, damping: 22 }
+
+// ─── TEMP: procedural layout for the control panel ──────────────────────────
+// Deterministic pseudo-random in [0,1] so jitter stays stable per cell.
+function tempRand(i, salt) {
+  const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453
+  return x - Math.floor(x)
+}
+
+// 5×5 grid sheared about center by `diagonalDeg`; `spacing` scales the gap;
+// jitter is split x/y; type is a balanced, shuffled mix (no diagonal stripes).
+// The center cell (hero) is pinned to exactly (50,50) so — combined with the
+// center-anchored figures in ExperienceView — it lands dead-center after zoom.
+function buildTempPositions({ diagonalDeg, spacing, jitterX, jitterY }) {
+  const cols = 5, rows = 5
+  const gap = 20
+  const cx = (cols - 1) / 2, cy = (rows - 1) / 2
+  const slope = Math.tan((diagonalDeg * Math.PI) / 180)
+  const N = cols * rows
+  const pool = Array.from({ length: N }, (_, k) => k % 4)
+  for (let k = N - 1; k > 0; k--) {
+    const j = Math.floor(tempRand(k, 5) * (k + 1))
+    const tmp = pool[k]; pool[k] = pool[j]; pool[j] = tmp
+  }
+  const out = []
+  let i = 0
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const hero = c === 2 && r === 2
+      const baseX = 50 + (c - cx) * gap * spacing
+      const baseY = 50 + (r - cy) * gap * spacing
+      const shear = slope * (baseY - 50)
+      out.push({
+        x: hero ? 50 : baseX + shear + (tempRand(i, 1) * 2 - 1) * jitterX,
+        y: hero ? 50 : baseY + (tempRand(i, 2) * 2 - 1) * jitterY,
+        s: 1.0 + tempRand(i, 3) * 0.2,
+        r: (tempRand(i, 4) * 2 - 1) * 6,
+        t: pool[i],
+        hero,
+      })
+      i++
+    }
+  }
+  return out
+}
+// ─── /TEMP ───────────────────────────────────────────────────────────────────
 
 export default function App() {
   const [view, setView] = useState('experience') // 'experience' | 'grid'
@@ -12,6 +57,21 @@ export default function App() {
   const start = useRef({ x: 0, y: 0 })
   const origin = useRef({ x: 0, y: 0 })
   const moved = useRef(false)
+
+  // TEMP: live-tunable layout params (panel below) — defaults are the baked values
+  const [finalZoom, setFinalZoom] = useState(1.55)
+  const [spacing, setSpacing] = useState(0.9)
+  const [diagonalDeg, setDiagonalDeg] = useState(26)
+  const [jitterX, setJitterX] = useState(0.5)
+  const [jitterY, setJitterY] = useState(2.0)
+  const positions = useMemo(
+    () => buildTempPositions({ diagonalDeg, spacing, jitterX, jitterY }),
+    [diagonalDeg, spacing, jitterX, jitterY]
+  )
+  const familiars = useMemo(
+    () => positions.map((pos, i) => ({ id: i + 1, ...familiarTypes[pos.t], ...pos })),
+    [positions]
+  )
 
   const onPointerDown = useCallback((e) => {
     if (selected) return
@@ -42,6 +102,8 @@ export default function App() {
         {view === 'experience' ? (
           <ExperienceView
             key="experience"
+            familiars={familiars}
+            finalZoom={finalZoom}
             offset={offset}
             dragging={dragging}
             selected={selected}
@@ -63,12 +125,23 @@ export default function App() {
           <DetailPanel familiar={selected} onClose={() => setSelected(null)} />
         )}
       </AnimatePresence>
+
+      {/* TEMP control panel */}
+      <TempControlPanel
+        finalZoom={finalZoom} setFinalZoom={setFinalZoom}
+        spacing={spacing} setSpacing={setSpacing}
+        diagonalDeg={diagonalDeg} setDiagonalDeg={setDiagonalDeg}
+        jitterX={jitterX} setJitterX={setJitterX}
+        jitterY={jitterY} setJitterY={setJitterY}
+        positions={positions}
+      />
     </div>
   )
 }
 
-function ExperienceView({ offset, dragging, selected, setSelected, moved, onPointerDown, onPointerMove, onPointerUp, onGrid }) {
+function ExperienceView({ familiars, finalZoom, offset, dragging, selected, setSelected, moved, onPointerDown, onPointerMove, onPointerUp, onGrid }) {
   const [hovered, setHovered] = useState(null)
+  const [introDone, setIntroDone] = useState(false)
 
   return (
     <motion.div
@@ -105,8 +178,14 @@ function ExperienceView({ offset, dragging, selected, setSelected, moved, onPoin
         onPointerUp={onPointerUp}
         onPointerLeave={onPointerUp}
         initial={{ scale: 0.78 }}
-        animate={{ scale: [0.78, 0.78, 1.5] }}
-        transition={{ duration: 3.6, times: [0, 0.55, 1], ease: [0.22, 1, 0.36, 1] }}
+        animate={{ scale: finalZoom }}
+        // Intro: hold zoomed-out for 2s, then ease in to finalZoom. Once that
+        // first run completes, switch to a snappy spring so live zoom-slider
+        // tweaks respond immediately without replaying the 2s hold.
+        transition={introDone
+          ? { type: 'spring', stiffness: 140, damping: 24 }
+          : { delay: 2, duration: 1.6, ease: [0.22, 1, 0.36, 1] }}
+        onAnimationComplete={() => setIntroDone(true)}
       >
         <div
           className="absolute"
@@ -120,7 +199,9 @@ function ExperienceView({ offset, dragging, selected, setSelected, moved, onPoin
             <motion.figure
               key={f.id}
               className="absolute"
-              style={{ left: `${f.x}%`, top: `${f.y}%` }}
+              // center-anchored (image is 176px → shift by half) so f.x/f.y is the
+              // creature's center; the hero at (50,50) lands dead-center on zoom.
+              style={{ left: `${f.x}%`, top: `${f.y}%`, marginLeft: '-88px', marginTop: '-88px' }}
               initial={{ opacity: 0, scale: 0 }}
               animate={{ opacity: selected && selected.id === f.id ? 0 : 1, scale: selected && selected.id === f.id ? 0 : f.s }}
               transition={selected && selected.id === f.id ? { ...spring } : { delay: 0.4 + i * 0.06, ...spring }}
@@ -146,10 +227,10 @@ function ExperienceView({ offset, dragging, selected, setSelected, moved, onPoin
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
                     className="absolute whitespace-nowrap pointer-events-none text-dark-brown flex flex-col leading-none"
-                    style={{ left: '-6rem', top: '96%', transform: 'rotate(-26deg) skewX(18deg)', transformOrigin: 'left top' }}
+                    style={{ left: '-4.5rem', top: '104%', transform: 'rotate(-26deg) skewX(18deg)', transformOrigin: 'left top' }}
                   >
-                    <span className="font-display font-bold text-2xl">{f.name}</span>
-                    <span className="font-display text-lg text-right text-dark-brown/70 mt-0.5">Breed</span>
+                    <span className="font-display font-bold text-xs">{f.name}</span>
+                    <span className="font-display text-[9px] text-right text-dark-brown/70 mt-0.5">Breed</span>
                   </motion.figcaption>
                 )}
               </AnimatePresence>
@@ -184,6 +265,63 @@ function ExperienceView({ offset, dragging, selected, setSelected, moved, onPoin
       >
         <span>✛</span> Drag to explore
       </motion.div>
+    </motion.div>
+  )
+}
+
+// Drag-to-rotate 360 viewer. Horizontal drag scrubs through the frame sequence.
+function Spin360({ frames, alt }) {
+  const [index, setIndex] = useState(0)
+  const drag = useRef(null)
+
+  // preload every frame so scrubbing never flickers
+  useEffect(() => {
+    const imgs = frames.map((src) => {
+      const im = new Image()
+      im.src = src
+      return im
+    })
+    return () => imgs.forEach((im) => { im.src = '' })
+  }, [frames])
+
+  const onPointerDown = (e) => {
+    drag.current = { x: e.clientX, index }
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+  }
+  const onPointerMove = (e) => {
+    if (!drag.current) return
+    const dx = e.clientX - drag.current.x
+    const pxPerFrame = 8 // ~576px drag = one full turn (72 frames)
+    let next = drag.current.index + Math.round(dx / pxPerFrame)
+    next = ((next % frames.length) + frames.length) % frames.length
+    setIndex(next)
+  }
+  const endDrag = (e) => {
+    if (!drag.current) return
+    e.currentTarget.releasePointerCapture?.(e.pointerId)
+    drag.current = null
+  }
+
+  return (
+    <motion.div
+      initial={{ scale: 0.8, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      transition={{ delay: 0.2, ...spring }}
+      className="relative flex flex-col items-center select-none"
+    >
+      <img
+        src={frames[index]}
+        alt={alt}
+        draggable={false}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerLeave={endDrag}
+        className="max-h-[50vh] w-auto object-contain cursor-grab active:cursor-grabbing touch-none"
+      />
+      <span className="mt-3 text-xs text-dark-brown/40 flex items-center gap-1.5 pointer-events-none">
+        <span>↔</span> drag to rotate
+      </span>
     </motion.div>
   )
 }
@@ -227,16 +365,20 @@ function DetailPanel({ familiar, onClose }) {
               </div>
             ))}
           </div>
-          {/* Hero image */}
-          <div className="flex-1 flex items-center justify-center">
-            <motion.img
-              src={familiar.img}
-              alt={familiar.name}
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 0.2, ...spring }}
-              className="max-h-[50vh] w-auto object-contain drop-shadow-2xl"
-            />
+          {/* Hero — interactive 360 spin if frames exist, else static image */}
+          <div className="flex-1 flex items-center justify-center min-w-0">
+            {familiar.frames?.length ? (
+              <Spin360 frames={familiar.frames} alt={familiar.name} />
+            ) : (
+              <motion.img
+                src={familiar.img}
+                alt={familiar.name}
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ delay: 0.2, ...spring }}
+                className="max-h-[50vh] w-auto object-contain drop-shadow-2xl"
+              />
+            )}
           </div>
         </div>
 
@@ -317,3 +459,84 @@ function GridView({ onExperience }) {
     </motion.div>
   )
 }
+
+// ─── TEMP: floating, collapsible tuning panel ────────────────────────────────
+function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagonalDeg, setDiagonalDeg, jitterX, setJitterX, jitterY, setJitterY, positions }) {
+  const [collapsed, setCollapsed] = useState(false)
+  const [copied, setCopied] = useState(false)
+
+  const copyPositions = () => {
+    const body = positions
+      .map(
+        (p) =>
+          `  { x: ${p.x.toFixed(1)}, y: ${p.y.toFixed(1)}, s: ${p.s.toFixed(2)}, r: ${p.r.toFixed(0)}, t: ${p.t}${p.hero ? ', hero: true' : ''} },`
+      )
+      .join('\n')
+    navigator.clipboard.writeText(`const positions = [\n${body}\n]`)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1200)
+  }
+
+  const rows = [
+    { label: 'Final zoom', value: finalZoom, set: setFinalZoom, min: 0.8, max: 2.5, step: 0.05, fmt: (v) => v.toFixed(2) + '×' },
+    { label: 'Spacing', value: spacing, set: setSpacing, min: 0.5, max: 2.0, step: 0.05, fmt: (v) => v.toFixed(2) + '×' },
+    { label: 'Diagonal', value: diagonalDeg, set: setDiagonalDeg, min: 0, max: 45, step: 1, fmt: (v) => v + '°' },
+    { label: 'Jitter X', value: jitterX, set: setJitterX, min: 0, max: 10, step: 0.5, fmt: (v) => v.toFixed(1) },
+    { label: 'Jitter Y', value: jitterY, set: setJitterY, min: 0, max: 10, step: 0.5, fmt: (v) => v.toFixed(1) },
+  ]
+
+  return (
+    <div
+      style={{
+        position: 'fixed', top: 12, right: 12, zIndex: 9999,
+        width: 240, borderRadius: 12,
+        background: 'rgba(28,22,18,0.92)', color: '#F6F6EF',
+        font: '12px/1.4 ui-sans-serif, system-ui, sans-serif',
+        boxShadow: '0 8px 24px rgba(0,0,0,0.25)', backdropFilter: 'blur(6px)',
+        overflow: 'hidden',
+      }}
+    >
+      <button
+        onClick={() => setCollapsed((c) => !c)}
+        style={{
+          width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          padding: collapsed ? '12px 16px' : '14px 16px 10px', border: 'none', background: 'transparent',
+          color: 'inherit', cursor: 'pointer',
+          fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', fontSize: 10, opacity: 0.7,
+        }}
+      >
+        <span>Layout controls · temp</span>
+        <span style={{ fontSize: 12, opacity: 0.9 }}>{collapsed ? '▸' : '▾'}</span>
+      </button>
+
+      {!collapsed && (
+        <div style={{ padding: '0 16px 14px' }}>
+          {rows.map((r) => (
+            <label key={r.label} style={{ display: 'block', marginBottom: 12 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                <span>{r.label}</span>
+                <span style={{ opacity: 0.8, fontVariantNumeric: 'tabular-nums' }}>{r.fmt(r.value)}</span>
+              </div>
+              <input
+                type="range" min={r.min} max={r.max} step={r.step} value={r.value}
+                onChange={(e) => r.set(parseFloat(e.target.value))}
+                style={{ width: '100%', accentColor: '#E07A5F', cursor: 'pointer' }}
+              />
+            </label>
+          ))}
+          <button
+            onClick={copyPositions}
+            style={{
+              width: '100%', marginTop: 2, padding: '7px 0', borderRadius: 8, border: 'none',
+              background: copied ? '#81B29A' : '#E07A5F', color: '#fff', fontWeight: 600,
+              fontSize: 12, cursor: 'pointer',
+            }}
+          >
+            {copied ? 'Copied ✓' : 'Copy positions[]'}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+// ─── /TEMP ───────────────────────────────────────────────────────────────────
