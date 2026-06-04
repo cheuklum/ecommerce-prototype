@@ -111,7 +111,7 @@ function ExperienceView({ offset, dragging, selected, setSelected, moved, onPoin
         <div
           className="absolute"
           style={{
-            width: '200%', height: '200%', left: '-50%', top: '-50%',
+            width: '135%', height: '135%', left: '-17.5%', top: '-17.5%',
             transform: `translate(${offset.x}px, ${offset.y}px)`,
             transition: dragging ? 'none' : 'transform 0.45s cubic-bezier(0.22,1,0.36,1)',
           }}
@@ -135,7 +135,7 @@ function ExperienceView({ offset, dragging, selected, setSelected, moved, onPoin
                 style={{ rotate: f.r }}
                 whileHover={{ scale: 1.12 }}
                 transition={spring}
-                className="w-48 h-48 object-contain drop-shadow-xl cursor-pointer"
+                className="w-60 h-60 object-contain drop-shadow-xl cursor-pointer"
               />
               {/* Tooltip */}
               <AnimatePresence>
