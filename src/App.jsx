@@ -213,13 +213,18 @@ function ExperienceView({ familiars, finalZoom, playMode, offset, dragging, sele
               onClick={() => { if (!moved.current) setSelected(f) }}
             >
               {f.hero && f.video ? (
-                // center hero plays its looping stretch video (no shadow, so it
-                // blends into the cream). Stays on frame 1 until the intro zoom
-                // finishes, then loops (auto) or plays only on hover.
+                // Center hero always shows the video, parked on frame 1 whenever
+                // it shouldn't play (during the intro zoom, and idle in hover
+                // mode) so every transition into playback is seamless. Paused
+                // during drags. Expands on hover only in auto mode.
                 <HeroVideo
                   src={f.video}
                   rotate={f.r}
-                  playing={introDone && (playMode === 'auto' || hovered === f.id)}
+                  mode={playMode}
+                  introDone={introDone}
+                  dragging={dragging}
+                  hovered={hovered === f.id}
+                  expand={playMode === 'auto'}
                 />
               ) : (
                 <motion.img
@@ -287,31 +292,59 @@ function ExperienceView({ familiars, finalZoom, playMode, offset, dragging, sele
 // `playing` is false (during the intro zoom, or when not hovered in hover mode),
 // and plays/loops when true. Scaled 1.2x but the 176px box is unchanged so the
 // figure stays centered.
-function HeroVideo({ src, rotate, playing }) {
+function HeroVideo({ src, rotate, mode, introDone, dragging, hovered, expand }) {
   const ref = useRef(null)
+
   useEffect(() => {
     const v = ref.current
     if (!v) return
-    if (playing) {
+    if (mode === 'auto') {
+      // loop once the intro zoom finishes; hold in place during drag; park on
+      // frame 1 during the intro.
+      v.loop = true
+      if (introDone && !dragging) {
+        v.play?.().catch(() => {})
+      } else {
+        v.pause?.()
+        if (!introDone) { try { v.currentTime = 0 } catch (e) { /* not ready */ } }
+      }
+      return
+    }
+    // hover mode
+    if (dragging) { v.pause?.(); return }
+    if (hovered) {
+      v.loop = true
       v.play?.().catch(() => {})
     } else {
-      v.pause?.()
-      try { v.currentTime = 0 } catch (e) { /* not ready yet */ }
+      // mouse left: don't snap back — stop looping and let the current cycle
+      // finish to the last frame (onEnded parks it on frame 1). If already idle,
+      // stay put.
+      v.loop = false
+      if (!v.paused) v.play?.().catch(() => {})
     }
-  }, [playing])
+  }, [mode, introDone, dragging, hovered])
+
+  const onEnded = () => {
+    const v = ref.current
+    if (!v) return
+    v.pause?.()
+    try { v.currentTime = 0 } catch (e) { /* ignore */ }
+  }
+
   return (
     <motion.video
       ref={ref}
       src={src}
-      loop
       muted
       playsInline
       preload="auto"
       draggable={false}
+      onEnded={onEnded}
       initial={{ scale: 1.2, rotate }}
       animate={{ scale: 1.2, rotate }}
-      whileHover={{ scale: 1.34 }}
+      whileHover={expand ? { scale: 1.34 } : undefined}
       transition={spring}
+      style={{ willChange: 'transform' }}
       className="w-44 h-44 object-contain cursor-pointer"
     />
   )
