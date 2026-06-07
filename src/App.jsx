@@ -65,6 +65,10 @@ export default function App() {
   const [jitterX, setJitterX] = useState(0.5)
   const [jitterY, setJitterY] = useState(2.0)
   const [playMode, setPlayMode] = useState('auto') // 'auto' | 'hover' — hero video playback
+  // isometric hover-label tuning
+  const [labelIso, setLabelIso] = useState(-30) // rotation of the ground-plane text
+  const [labelX, setLabelX] = useState(-28) // px offset from the figure's left
+  const [labelY, setLabelY] = useState(190) // px offset from the figure's top
   const positions = useMemo(
     () => buildTempPositions({ diagonalDeg, spacing, jitterX, jitterY }),
     [diagonalDeg, spacing, jitterX, jitterY]
@@ -106,6 +110,9 @@ export default function App() {
             familiars={familiars}
             finalZoom={finalZoom}
             playMode={playMode}
+            labelIso={labelIso}
+            labelX={labelX}
+            labelY={labelY}
             offset={offset}
             dragging={dragging}
             selected={selected}
@@ -136,13 +143,16 @@ export default function App() {
         jitterX={jitterX} setJitterX={setJitterX}
         jitterY={jitterY} setJitterY={setJitterY}
         playMode={playMode} setPlayMode={setPlayMode}
+        labelIso={labelIso} setLabelIso={setLabelIso}
+        labelX={labelX} setLabelX={setLabelX}
+        labelY={labelY} setLabelY={setLabelY}
         positions={positions}
       />
     </div>
   )
 }
 
-function ExperienceView({ familiars, finalZoom, playMode, offset, dragging, selected, setSelected, moved, onPointerDown, onPointerMove, onPointerUp, onGrid }) {
+function ExperienceView({ familiars, finalZoom, playMode, labelIso, labelX, labelY, offset, dragging, selected, setSelected, moved, onPointerDown, onPointerMove, onPointerUp, onGrid }) {
   const [hovered, setHovered] = useState(null)
   const [introDone, setIntroDone] = useState(false)
 
@@ -246,7 +256,7 @@ function ExperienceView({ familiars, finalZoom, playMode, offset, dragging, sele
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
                     className="absolute z-20 whitespace-nowrap pointer-events-none text-dark-brown flex flex-col leading-none"
-                    style={{ left: '-2.5rem', top: '90%', transform: 'rotate(-26deg) skewX(18deg)', transformOrigin: 'left top' }}
+                    style={{ left: `${labelX}px`, top: `${labelY}px`, transform: `rotate(${labelIso}deg) skewX(18deg)`, transformOrigin: 'left top' }}
                   >
                     <span className="font-display font-bold text-xs">{f.name}</span>
                     <span className="font-display text-[9px] text-right text-dark-brown/70 mt-0.5">Breed</span>
@@ -557,7 +567,7 @@ function GridView({ onExperience }) {
 }
 
 // ─── TEMP: floating, collapsible tuning panel ────────────────────────────────
-function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagonalDeg, setDiagonalDeg, jitterX, setJitterX, jitterY, setJitterY, playMode, setPlayMode, positions }) {
+function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagonalDeg, setDiagonalDeg, jitterX, setJitterX, jitterY, setJitterY, playMode, setPlayMode, labelIso, setLabelIso, labelX, setLabelX, labelY, setLabelY, positions }) {
   const [collapsed, setCollapsed] = useState(false)
   const [copied, setCopied] = useState(false)
 
@@ -579,6 +589,9 @@ function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagon
     { label: 'Diagonal', value: diagonalDeg, set: setDiagonalDeg, min: 0, max: 45, step: 1, fmt: (v) => v + '°' },
     { label: 'Jitter X', value: jitterX, set: setJitterX, min: 0, max: 10, step: 0.5, fmt: (v) => v.toFixed(1) },
     { label: 'Jitter Y', value: jitterY, set: setJitterY, min: 0, max: 10, step: 0.5, fmt: (v) => v.toFixed(1) },
+    { label: 'Iso angle', value: labelIso, set: setLabelIso, min: -60, max: 20, step: 1, fmt: (v) => v + '°' },
+    { label: 'Label X', value: labelX, set: setLabelX, min: -160, max: 80, step: 2, fmt: (v) => v + 'px' },
+    { label: 'Label Y', value: labelY, set: setLabelY, min: 0, max: 260, step: 2, fmt: (v) => v + 'px' },
   ]
 
   return (
