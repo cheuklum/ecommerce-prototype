@@ -2,6 +2,9 @@ import familiar1 from '../assets/familiar-1.png'
 import familiar2 from '../assets/familiar-2.png'
 import familiar3 from '../assets/familiar-3.png'
 import familiar4 from '../assets/familiar-4.png'
+import familiar5 from '../assets/familiar-5.png'
+import familiar6 from '../assets/familiar-6.png'
+import familiar7 from '../assets/familiar-7.png'
 import emberStretch from '../assets/familiar-4-stretch.webm' // bg keyed to transparent (VP9 alpha)
 
 // 360° spin frames (drag-to-rotate in the detail panel). Sorted by filename so
@@ -16,37 +19,68 @@ const ember360 = Object.entries(
 export const familiarTypes = [
   {
     img: familiar1,
-    name: 'Sol Mint',
+    name: 'Pebble',
+    personality: 'Quietly Curious',
     collection: 'Spotted Series',
     spec: 'Familiar ø 28 · v01',
     detail:
-      'A sherpa-fleece companion in spotted mint. Sol reads the room — softening its glow when you settle, perking up when you do.',
+      'A soft grey coat dusted with charcoal spots. Pebble takes in the world with quiet wonder and pads over the moment you go still.',
   },
   {
     img: familiar2,
-    name: 'Indigo Frost',
-    collection: 'Frost Series',
+    name: 'Biscuit',
+    personality: 'Gentle Dreamer',
+    collection: 'Cloud Series',
     spec: 'Familiar ø 26 · v01',
     detail:
-      'Deep frost-blue coat with a pale underbelly. Indigo keeps quiet company, leaning into your routines a little more each day.',
+      'A warm, downy cream coat made for slow afternoons. Biscuit dozes easily and tucks in close when the light goes soft.',
   },
   {
     img: familiar3,
-    name: 'Otto Scholar',
-    collection: 'Scholar Series',
+    name: 'Clover',
+    personality: 'Shy Wanderer',
+    collection: 'Meadow Series',
     spec: 'Familiar ø 27 · v02',
     detail:
-      'Spectacled and scarfed. Otto is the thoughtful one — gentle nudges, slow blinks, and a head tilt when you smile.',
+      'A dappled fawn coat the colour of dry grass. Clover is gentle and a little shy, warming up with patience and a quiet voice.',
   },
   {
     img: familiar4,
-    name: 'Ember Clay',
+    name: 'Ember',
+    personality: 'Warm Wiggler',
     collection: 'Clay Series',
     spec: 'Familiar ø 25 · v02',
     detail:
-      'Warm clay coat with a soft spine. Ember runs warm to the touch and wiggles when it senses you are excited.',
+      'A warm clay-orange coat with a soft spine. Ember runs warm to the touch and wiggles all over when it senses you are excited.',
     frames: ember360,
     video: emberStretch, // plays in the experience view when this is the center hero
+  },
+  {
+    img: familiar5,
+    name: 'Pepper',
+    personality: 'Quiet Watcher',
+    collection: 'Midnight Series',
+    spec: 'Familiar ø 26 · v03',
+    detail:
+      'A sleek midnight coat that drinks the light. Pepper moves softly and watches closely, warming only for the ones it trusts.',
+  },
+  {
+    img: familiar6,
+    name: 'Marshmallow',
+    personality: 'Snowy Softie',
+    collection: 'Drift Series',
+    spec: 'Familiar ø 27 · v03',
+    detail:
+      'Soft as fresh snowfall with a pale, downy coat. Marshmallow drifts close on cold evenings and hums when it is content.',
+  },
+  {
+    img: familiar7,
+    name: 'Smokey',
+    personality: 'Calm Presence',
+    collection: 'Slate Series',
+    spec: 'Familiar ø 25 · v03',
+    detail:
+      'A smoke-grey coat with a steady, easy temperament. Smokey keeps a calm presence and leans in when the room goes quiet.',
   },
 ]
 

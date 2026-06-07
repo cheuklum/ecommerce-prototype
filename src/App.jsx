@@ -21,7 +21,9 @@ function buildTempPositions({ diagonalDeg, spacing, jitterX, jitterY }) {
   const cx = (cols - 1) / 2, cy = (rows - 1) / 2
   const slope = Math.tan((diagonalDeg * Math.PI) / 180)
   const N = cols * rows
-  const pool = Array.from({ length: N }, (_, k) => k % 4)
+  // hero is always the one with a video (Ember); others cycle through all types
+  const heroType = Math.max(0, familiarTypes.findIndex((f) => f.video))
+  const pool = Array.from({ length: N }, (_, k) => k % familiarTypes.length)
   for (let k = N - 1; k > 0; k--) {
     const j = Math.floor(tempRand(k, 5) * (k + 1))
     const tmp = pool[k]; pool[k] = pool[j]; pool[j] = tmp
@@ -39,7 +41,7 @@ function buildTempPositions({ diagonalDeg, spacing, jitterX, jitterY }) {
         y: hero ? 50 : baseY + (tempRand(i, 2) * 2 - 1) * jitterY,
         s: 1.0 + tempRand(i, 3) * 0.2,
         r: (tempRand(i, 4) * 2 - 1) * 6,
-        t: pool[i],
+        t: hero ? heroType : pool[i],
         hero,
       })
       i++
@@ -259,7 +261,7 @@ function ExperienceView({ familiars, finalZoom, playMode, labelIso, labelX, labe
                     style={{ left: `${labelX}px`, top: `${labelY}px`, transform: `rotate(${labelIso}deg) skewX(18deg)`, transformOrigin: 'left top' }}
                   >
                     <span className="font-display font-bold text-xs">{f.name}</span>
-                    <span className="font-display text-[9px] text-right text-dark-brown/70 mt-0.5">Breed</span>
+                    <span className="font-display text-[9px] text-right text-dark-brown/70 mt-0.5">{f.personality}</span>
                   </motion.figcaption>
                 )}
               </AnimatePresence>
