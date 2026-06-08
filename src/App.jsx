@@ -21,8 +21,8 @@ function buildTempPositions({ diagonalDeg, spacing, jitterX, jitterY }) {
   const cx = (cols - 1) / 2, cy = (rows - 1) / 2
   const slope = Math.tan((diagonalDeg * Math.PI) / 180)
   const N = cols * rows
-  // hero is always the one with a video (Ember); others cycle through all types
-  const heroType = Math.max(0, familiarTypes.findIndex((f) => f.video))
+  // hero is the lead familiar (Ember); others cycle through all types
+  const heroType = Math.max(0, familiarTypes.findIndex((f) => f.lead))
   const pool = Array.from({ length: N }, (_, k) => k % familiarTypes.length)
   for (let k = N - 1; k > 0; k--) {
     const j = Math.floor(tempRand(k, 5) * (k + 1))
@@ -66,7 +66,8 @@ export default function App() {
   const [diagonalDeg, setDiagonalDeg] = useState(26)
   const [jitterX, setJitterX] = useState(0.5)
   const [jitterY, setJitterY] = useState(2.0)
-  const [playMode, setPlayMode] = useState('auto') // 'auto' | 'hover' — hero video playback
+  const [playMode, setPlayMode] = useState('hover') // 'auto' | 'hover' — video playback
+  const [videoScale, setVideoScale] = useState(1.5) // size of the animated (video) familiars
   // isometric hover-label tuning
   const [labelIso, setLabelIso] = useState(-30) // rotation of the ground-plane text
   const [labelX, setLabelX] = useState(-28) // px offset from the figure's left
@@ -112,6 +113,7 @@ export default function App() {
             familiars={familiars}
             finalZoom={finalZoom}
             playMode={playMode}
+            videoScale={videoScale}
             labelIso={labelIso}
             labelX={labelX}
             labelY={labelY}
@@ -145,6 +147,7 @@ export default function App() {
         jitterX={jitterX} setJitterX={setJitterX}
         jitterY={jitterY} setJitterY={setJitterY}
         playMode={playMode} setPlayMode={setPlayMode}
+        videoScale={videoScale} setVideoScale={setVideoScale}
         labelIso={labelIso} setLabelIso={setLabelIso}
         labelX={labelX} setLabelX={setLabelX}
         labelY={labelY} setLabelY={setLabelY}
@@ -154,7 +157,7 @@ export default function App() {
   )
 }
 
-function ExperienceView({ familiars, finalZoom, playMode, labelIso, labelX, labelY, offset, dragging, selected, setSelected, moved, onPointerDown, onPointerMove, onPointerUp, onGrid }) {
+function ExperienceView({ familiars, finalZoom, playMode, videoScale, labelIso, labelX, labelY, offset, dragging, selected, setSelected, moved, onPointerDown, onPointerMove, onPointerUp, onGrid }) {
   const [hovered, setHovered] = useState(null)
   const [introDone, setIntroDone] = useState(false)
 
@@ -224,11 +227,11 @@ function ExperienceView({ familiars, finalZoom, playMode, labelIso, labelX, labe
               onPointerLeave={() => setHovered(null)}
               onClick={() => { if (!moved.current) setSelected(f) }}
             >
-              {f.hero && f.video ? (
-                // Center hero always shows the video, parked on frame 1 whenever
-                // it shouldn't play (during the intro zoom, and idle in hover
-                // mode) so every transition into playback is seamless. Paused
-                // during drags. Expands on hover only in auto mode.
+              {f.video ? (
+                // Every video-bearing familiar plays its looping stretch. Parked
+                // on frame 1 whenever it shouldn't play (during the intro zoom and
+                // idle in hover mode) so every transition into playback is
+                // seamless. Paused during drags; expands on hover in auto mode.
                 <HeroVideo
                   src={f.video}
                   rotate={f.r}
@@ -237,6 +240,7 @@ function ExperienceView({ familiars, finalZoom, playMode, labelIso, labelX, labe
                   dragging={dragging}
                   hovered={hovered === f.id}
                   expand={playMode === 'auto'}
+                  baseScale={videoScale * (f.videoScaleAdjust ?? 1)}
                 />
               ) : (
                 <motion.img
@@ -304,7 +308,7 @@ function ExperienceView({ familiars, finalZoom, playMode, labelIso, labelX, labe
 // `playing` is false (during the intro zoom, or when not hovered in hover mode),
 // and plays/loops when true. Scaled 1.2x but the 176px box is unchanged so the
 // figure stays centered.
-function HeroVideo({ src, rotate, mode, introDone, dragging, hovered, expand }) {
+function HeroVideo({ src, rotate, mode, introDone, dragging, hovered, expand, baseScale = 1.2 }) {
   const ref = useRef(null)
 
   useEffect(() => {
@@ -352,9 +356,9 @@ function HeroVideo({ src, rotate, mode, introDone, dragging, hovered, expand }) 
       preload="auto"
       draggable={false}
       onEnded={onEnded}
-      initial={{ scale: 1.2, rotate }}
-      animate={{ scale: 1.2, rotate }}
-      whileHover={expand ? { scale: 1.34 } : undefined}
+      initial={{ scale: baseScale, rotate }}
+      animate={{ scale: baseScale, rotate }}
+      whileHover={expand ? { scale: baseScale * 1.12 } : undefined}
       transition={spring}
       style={{ willChange: 'transform' }}
       className="w-44 h-44 object-contain cursor-pointer"
@@ -569,7 +573,7 @@ function GridView({ onExperience }) {
 }
 
 // ─── TEMP: floating, collapsible tuning panel ────────────────────────────────
-function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagonalDeg, setDiagonalDeg, jitterX, setJitterX, jitterY, setJitterY, playMode, setPlayMode, labelIso, setLabelIso, labelX, setLabelX, labelY, setLabelY, positions }) {
+function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagonalDeg, setDiagonalDeg, jitterX, setJitterX, jitterY, setJitterY, playMode, setPlayMode, videoScale, setVideoScale, labelIso, setLabelIso, labelX, setLabelX, labelY, setLabelY, positions }) {
   const [collapsed, setCollapsed] = useState(false)
   const [copied, setCopied] = useState(false)
 
@@ -591,6 +595,7 @@ function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagon
     { label: 'Diagonal', value: diagonalDeg, set: setDiagonalDeg, min: 0, max: 45, step: 1, fmt: (v) => v + '°' },
     { label: 'Jitter X', value: jitterX, set: setJitterX, min: 0, max: 10, step: 0.5, fmt: (v) => v.toFixed(1) },
     { label: 'Jitter Y', value: jitterY, set: setJitterY, min: 0, max: 10, step: 0.5, fmt: (v) => v.toFixed(1) },
+    { label: 'Video size', value: videoScale, set: setVideoScale, min: 0.8, max: 3, step: 0.05, fmt: (v) => v.toFixed(2) + '×' },
     { label: 'Iso angle', value: labelIso, set: setLabelIso, min: -60, max: 20, step: 1, fmt: (v) => v + '°' },
     { label: 'Label X', value: labelX, set: setLabelX, min: -160, max: 80, step: 2, fmt: (v) => v + 'px' },
     { label: 'Label Y', value: labelY, set: setLabelY, min: 0, max: 260, step: 2, fmt: (v) => v + 'px' },

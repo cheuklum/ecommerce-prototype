@@ -5,16 +5,28 @@ import familiar4 from '../assets/familiar-4.png'
 import familiar5 from '../assets/familiar-5.png'
 import familiar6 from '../assets/familiar-6.png'
 import familiar7 from '../assets/familiar-7.png'
-import emberStretch from '../assets/familiar-4-stretch.webm' // bg keyed to transparent (VP9 alpha)
+// experience-view stretch animations — backgrounds keyed to transparent (VP9 alpha)
+import emberStretch from '../assets/familiar-4-stretch.webm'
+import biscuitStretch from '../assets/familiar-2-stretch.webm'
+import pepperStretch from '../assets/familiar-5-stretch.webm'
 
-// 360° spin frames (drag-to-rotate in the detail panel). Sorted by filename so
-// they play in rotation order. Add a similar set + `frames` field to give any
-// other familiar a spin viewer.
-const ember360 = Object.entries(
-  import.meta.glob('../assets/familiar-4-360-spin/*.jpg', { eager: true, import: 'default' })
-)
-  .sort(([a], [b]) => a.localeCompare(b))
-  .map(([, url]) => url)
+// 360° spin frames (drag-to-rotate in the detail panel), extracted from each
+// familiar's *-360.mp4. Sorted by filename so they play in rotation order.
+const sortFrames = (mods) =>
+  Object.entries(mods)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, url]) => url)
+
+// .reverse() on Pebble/Biscuit/Pepper/Marshmallow: those were filmed spinning
+// the opposite way, so reversing the frame order makes the rotation follow the
+// drag direction like the others.
+const spin1 = sortFrames(import.meta.glob('../assets/familiar-01-360-spin/*.jpg', { eager: true, import: 'default' })).reverse()
+const spin2 = sortFrames(import.meta.glob('../assets/familiar-02-360-spin/*.jpg', { eager: true, import: 'default' })).reverse()
+const spin3 = sortFrames(import.meta.glob('../assets/familiar-03-360-spin/*.jpg', { eager: true, import: 'default' }))
+const ember360 = sortFrames(import.meta.glob('../assets/familiar-4-360-spin/*.jpg', { eager: true, import: 'default' }))
+const spin5 = sortFrames(import.meta.glob('../assets/familiar-05-360-spin/*.jpg', { eager: true, import: 'default' })).reverse()
+const spin6 = sortFrames(import.meta.glob('../assets/familiar-06-360-spin/*.jpg', { eager: true, import: 'default' })).reverse()
+const spin7 = sortFrames(import.meta.glob('../assets/familiar-07-360-spin/*.jpg', { eager: true, import: 'default' }))
 
 export const familiarTypes = [
   {
@@ -25,6 +37,7 @@ export const familiarTypes = [
     spec: 'Familiar ø 28 · v01',
     detail:
       'A soft grey coat dusted with charcoal spots. Pebble takes in the world with quiet wonder and pads over the moment you go still.',
+    frames: spin1,
   },
   {
     img: familiar2,
@@ -34,6 +47,8 @@ export const familiarTypes = [
     spec: 'Familiar ø 26 · v01',
     detail:
       'A warm, downy cream coat made for slow afternoons. Biscuit dozes easily and tucks in close when the light goes soft.',
+    frames: spin2,
+    video: biscuitStretch,
   },
   {
     img: familiar3,
@@ -43,6 +58,7 @@ export const familiarTypes = [
     spec: 'Familiar ø 27 · v02',
     detail:
       'A dappled fawn coat the colour of dry grass. Clover is gentle and a little shy, warming up with patience and a quiet voice.',
+    frames: spin3,
   },
   {
     img: familiar4,
@@ -53,7 +69,9 @@ export const familiarTypes = [
     detail:
       'A warm clay-orange coat with a soft spine. Ember runs warm to the touch and wiggles all over when it senses you are excited.',
     frames: ember360,
-    video: emberStretch, // plays in the experience view when this is the center hero
+    video: emberStretch,
+    lead: true, // the center hero of the experience view
+    videoScaleAdjust: 0.8, // its stretch clip is wider-framed than the others, so trim its size
   },
   {
     img: familiar5,
@@ -63,6 +81,8 @@ export const familiarTypes = [
     spec: 'Familiar ø 26 · v03',
     detail:
       'A sleek midnight coat that drinks the light. Pepper moves softly and watches closely, warming only for the ones it trusts.',
+    frames: spin5,
+    video: pepperStretch,
   },
   {
     img: familiar6,
@@ -72,6 +92,7 @@ export const familiarTypes = [
     spec: 'Familiar ø 27 · v03',
     detail:
       'Soft as fresh snowfall with a pale, downy coat. Marshmallow drifts close on cold evenings and hums when it is content.',
+    frames: spin6,
   },
   {
     img: familiar7,
@@ -81,6 +102,7 @@ export const familiarTypes = [
     spec: 'Familiar ø 25 · v03',
     detail:
       'A smoke-grey coat with a steady, easy temperament. Smokey keeps a calm presence and leans in when the room goes quiet.',
+    frames: spin7,
   },
 ]
 
