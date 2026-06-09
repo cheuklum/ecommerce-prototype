@@ -5,10 +5,14 @@ import familiar4 from '../assets/familiar-4.png'
 import familiar5 from '../assets/familiar-5.png'
 import familiar6 from '../assets/familiar-6.png'
 import familiar7 from '../assets/familiar-7.png'
-// experience-view stretch animations — backgrounds keyed to transparent (VP9 alpha)
-import emberStretch from '../assets/familiar-4-stretch.webm'
-import biscuitStretch from '../assets/familiar-2-stretch.webm'
-import pepperStretch from '../assets/familiar-5-stretch.webm'
+// experience-view "move" animations — backgrounds keyed to transparent (VP9 alpha)
+import move1 from '../assets/familiar-01-move.webm'
+import move2 from '../assets/familiar-02-move.webm'
+import move3 from '../assets/familiar-03-move.webm'
+import move4 from '../assets/familiar-04-move.webm'
+import move5 from '../assets/familiar-05-move.webm'
+import move6 from '../assets/familiar-06-move.webm'
+import move7 from '../assets/familiar-07-move.webm'
 
 // 360° spin frames (drag-to-rotate in the detail panel), extracted from each
 // familiar's *-360.mp4. Sorted by filename so they play in rotation order.
@@ -38,6 +42,10 @@ export const familiarTypes = [
     detail:
       'A soft grey coat dusted with charcoal spots. Pebble takes in the world with quiet wonder and pads over the moment you go still.',
     frames: spin1,
+    video: move1,
+    videoScaleAdjust: 1.05,
+    labelX: -20,
+    labelY: 224,
   },
   {
     img: familiar2,
@@ -48,7 +56,10 @@ export const familiarTypes = [
     detail:
       'A warm, downy cream coat made for slow afternoons. Biscuit dozes easily and tucks in close when the light goes soft.',
     frames: spin2,
-    video: biscuitStretch,
+    video: move2,
+    videoScaleAdjust: 0.85,
+    labelX: 0,
+    labelY: 190,
   },
   {
     img: familiar3,
@@ -59,6 +70,9 @@ export const familiarTypes = [
     detail:
       'A dappled fawn coat the colour of dry grass. Clover is gentle and a little shy, warming up with patience and a quiet voice.',
     frames: spin3,
+    video: move3,
+    labelX: -14,
+    labelY: 210,
   },
   {
     img: familiar4,
@@ -69,9 +83,11 @@ export const familiarTypes = [
     detail:
       'A warm clay-orange coat with a soft spine. Ember runs warm to the touch and wiggles all over when it senses you are excited.',
     frames: ember360,
-    video: emberStretch,
+    video: move4,
     lead: true, // the center hero of the experience view
-    videoScaleAdjust: 0.8, // its stretch clip is wider-framed than the others, so trim its size
+    videoScaleAdjust: 0.7,
+    labelX: 0,
+    labelY: 190,
   },
   {
     img: familiar5,
@@ -82,7 +98,10 @@ export const familiarTypes = [
     detail:
       'A sleek midnight coat that drinks the light. Pepper moves softly and watches closely, warming only for the ones it trusts.',
     frames: spin5,
-    video: pepperStretch,
+    video: move5,
+    videoScaleAdjust: 0.75,
+    labelX: 0,
+    labelY: 200,
   },
   {
     img: familiar6,
@@ -93,6 +112,8 @@ export const familiarTypes = [
     detail:
       'Soft as fresh snowfall with a pale, downy coat. Marshmallow drifts close on cold evenings and hums when it is content.',
     frames: spin6,
+    video: move6,
+    videoScaleAdjust: 0.8,
   },
   {
     img: familiar7,
@@ -103,6 +124,9 @@ export const familiarTypes = [
     detail:
       'A smoke-grey coat with a steady, easy temperament. Smokey keeps a calm presence and leans in when the room goes quiet.',
     frames: spin7,
+    video: move7,
+    labelX: 0,
+    labelY: 224,
   },
 ]
 

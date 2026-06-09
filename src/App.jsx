@@ -67,11 +67,16 @@ export default function App() {
   const [jitterX, setJitterX] = useState(0.5)
   const [jitterY, setJitterY] = useState(2.0)
   const [playMode, setPlayMode] = useState('hover') // 'auto' | 'hover' — video playback
-  const [videoScale, setVideoScale] = useState(1.5) // size of the animated (video) familiars
-  // isometric hover-label tuning
+  const [videoScale, setVideoScale] = useState(1.5) // global size of the animated (video) familiars
+  // per-familiar size multiplier (on top of videoScale), seeded from the data
+  const [videoAdjust, setVideoAdjust] = useState(() =>
+    Object.fromEntries(familiarTypes.map((t) => [t.name, t.videoScaleAdjust ?? 1]))
+  )
+  // isometric hover-label tuning — iso angle is shared; x/y offsets are per familiar
   const [labelIso, setLabelIso] = useState(-30) // rotation of the ground-plane text
-  const [labelX, setLabelX] = useState(-28) // px offset from the figure's left
-  const [labelY, setLabelY] = useState(190) // px offset from the figure's top
+  const [labelPos, setLabelPos] = useState(() =>
+    Object.fromEntries(familiarTypes.map((t) => [t.name, { x: t.labelX ?? -28, y: t.labelY ?? 190 }]))
+  )
   const positions = useMemo(
     () => buildTempPositions({ diagonalDeg, spacing, jitterX, jitterY }),
     [diagonalDeg, spacing, jitterX, jitterY]
@@ -114,9 +119,9 @@ export default function App() {
             finalZoom={finalZoom}
             playMode={playMode}
             videoScale={videoScale}
+            videoAdjust={videoAdjust}
             labelIso={labelIso}
-            labelX={labelX}
-            labelY={labelY}
+            labelPos={labelPos}
             offset={offset}
             dragging={dragging}
             selected={selected}
@@ -148,16 +153,16 @@ export default function App() {
         jitterY={jitterY} setJitterY={setJitterY}
         playMode={playMode} setPlayMode={setPlayMode}
         videoScale={videoScale} setVideoScale={setVideoScale}
+        videoAdjust={videoAdjust} setVideoAdjust={setVideoAdjust}
         labelIso={labelIso} setLabelIso={setLabelIso}
-        labelX={labelX} setLabelX={setLabelX}
-        labelY={labelY} setLabelY={setLabelY}
+        labelPos={labelPos} setLabelPos={setLabelPos}
         positions={positions}
       />
     </div>
   )
 }
 
-function ExperienceView({ familiars, finalZoom, playMode, videoScale, labelIso, labelX, labelY, offset, dragging, selected, setSelected, moved, onPointerDown, onPointerMove, onPointerUp, onGrid }) {
+function ExperienceView({ familiars, finalZoom, playMode, videoScale, videoAdjust, labelIso, labelPos, offset, dragging, selected, setSelected, moved, onPointerDown, onPointerMove, onPointerUp, onGrid }) {
   const [hovered, setHovered] = useState(null)
   const [introDone, setIntroDone] = useState(false)
 
@@ -221,7 +226,9 @@ function ExperienceView({ familiars, finalZoom, playMode, videoScale, labelIso, 
               // creature's center; the hero at (50,50) lands dead-center on zoom.
               style={{ left: `${f.x}%`, top: `${f.y}%`, marginLeft: '-88px', marginTop: '-88px' }}
               initial={{ opacity: 0, scale: 0 }}
-              animate={{ opacity: selected && selected.id === f.id ? 0 : 1, scale: selected && selected.id === f.id ? 0 : f.s }}
+              // figure pops to scale 1 (uniform); per-familiar size comes from the
+              // video's baseScale, so every instance matches the layout-control size.
+              animate={{ opacity: selected && selected.id === f.id ? 0 : 1, scale: selected && selected.id === f.id ? 0 : 1 }}
               transition={selected && selected.id === f.id ? { ...spring } : { delay: 0.4 + i * 0.06, ...spring }}
               onPointerEnter={() => setHovered(f.id)}
               onPointerLeave={() => setHovered(null)}
@@ -234,13 +241,12 @@ function ExperienceView({ familiars, finalZoom, playMode, videoScale, labelIso, 
                 // seamless. Paused during drags; expands on hover in auto mode.
                 <HeroVideo
                   src={f.video}
-                  rotate={f.r}
                   mode={playMode}
                   introDone={introDone}
                   dragging={dragging}
                   hovered={hovered === f.id}
                   expand={playMode === 'auto'}
-                  baseScale={videoScale * (f.videoScaleAdjust ?? 1)}
+                  baseScale={videoScale * (videoAdjust[f.name] ?? 1)}
                 />
               ) : (
                 <motion.img
@@ -262,7 +268,7 @@ function ExperienceView({ familiars, finalZoom, playMode, videoScale, labelIso, 
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
                     className="absolute z-20 whitespace-nowrap pointer-events-none text-dark-brown flex flex-col leading-none"
-                    style={{ left: `${labelX}px`, top: `${labelY}px`, transform: `rotate(${labelIso}deg) skewX(18deg)`, transformOrigin: 'left top' }}
+                    style={{ left: `${labelPos[f.name]?.x ?? -28}px`, top: `${labelPos[f.name]?.y ?? 190}px`, transform: `rotate(${labelIso}deg) skewX(18deg)`, transformOrigin: 'left top' }}
                   >
                     <span className="font-display font-bold text-xs">{f.name}</span>
                     <span className="font-display text-[9px] text-right text-dark-brown/70 mt-0.5">{f.personality}</span>
@@ -308,7 +314,7 @@ function ExperienceView({ familiars, finalZoom, playMode, videoScale, labelIso, 
 // `playing` is false (during the intro zoom, or when not hovered in hover mode),
 // and plays/loops when true. Scaled 1.2x but the 176px box is unchanged so the
 // figure stays centered.
-function HeroVideo({ src, rotate, mode, introDone, dragging, hovered, expand, baseScale = 1.2 }) {
+function HeroVideo({ src, mode, introDone, dragging, hovered, expand, baseScale = 1.2 }) {
   const ref = useRef(null)
 
   useEffect(() => {
@@ -356,8 +362,8 @@ function HeroVideo({ src, rotate, mode, introDone, dragging, hovered, expand, ba
       preload="auto"
       draggable={false}
       onEnded={onEnded}
-      initial={{ scale: baseScale, rotate }}
-      animate={{ scale: baseScale, rotate }}
+      initial={{ scale: baseScale }}
+      animate={{ scale: baseScale }}
       whileHover={expand ? { scale: baseScale * 1.12 } : undefined}
       transition={spring}
       style={{ willChange: 'transform' }}
@@ -573,7 +579,7 @@ function GridView({ onExperience }) {
 }
 
 // ─── TEMP: floating, collapsible tuning panel ────────────────────────────────
-function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagonalDeg, setDiagonalDeg, jitterX, setJitterX, jitterY, setJitterY, playMode, setPlayMode, videoScale, setVideoScale, labelIso, setLabelIso, labelX, setLabelX, labelY, setLabelY, positions }) {
+function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagonalDeg, setDiagonalDeg, jitterX, setJitterX, jitterY, setJitterY, playMode, setPlayMode, videoScale, setVideoScale, videoAdjust, setVideoAdjust, labelIso, setLabelIso, labelPos, setLabelPos, positions }) {
   const [collapsed, setCollapsed] = useState(false)
   const [copied, setCopied] = useState(false)
 
@@ -597,8 +603,6 @@ function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagon
     { label: 'Jitter Y', value: jitterY, set: setJitterY, min: 0, max: 10, step: 0.5, fmt: (v) => v.toFixed(1) },
     { label: 'Video size', value: videoScale, set: setVideoScale, min: 0.8, max: 3, step: 0.05, fmt: (v) => v.toFixed(2) + '×' },
     { label: 'Iso angle', value: labelIso, set: setLabelIso, min: -60, max: 20, step: 1, fmt: (v) => v + '°' },
-    { label: 'Label X', value: labelX, set: setLabelX, min: -160, max: 80, step: 2, fmt: (v) => v + 'px' },
-    { label: 'Label Y', value: labelY, set: setLabelY, min: 0, max: 260, step: 2, fmt: (v) => v + 'px' },
   ]
 
   return (
@@ -610,6 +614,8 @@ function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagon
         font: '12px/1.4 ui-sans-serif, system-ui, sans-serif',
         boxShadow: '0 8px 24px rgba(0,0,0,0.25)', backdropFilter: 'blur(6px)',
         overflow: 'hidden',
+        display: 'flex', flexDirection: 'column',
+        maxHeight: 'calc(100vh - 24px)',
       }}
     >
       <button
@@ -626,7 +632,7 @@ function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagon
       </button>
 
       {!collapsed && (
-        <div style={{ padding: '0 16px 14px' }}>
+        <div style={{ padding: '0 16px 14px', overflowY: 'auto', minHeight: 0 }}>
           {rows.map((r) => (
             <label key={r.label} style={{ display: 'block', marginBottom: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
@@ -660,6 +666,36 @@ function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagon
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* per-familiar size (× global Video size) and hover-label offset */}
+          <div style={{ marginBottom: 12 }}>
+            <div style={{ marginBottom: 6, fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.04em', opacity: 0.55 }}>
+              Familiar size &amp; label
+            </div>
+            {familiarTypes.filter((t) => t.video).map((t) => {
+              const sz = videoAdjust[t.name] ?? 1
+              const pos = labelPos[t.name] ?? { x: -28, y: 190 }
+              const setLab = (key) => (e) =>
+                setLabelPos((p) => ({ ...p, [t.name]: { ...(p[t.name] ?? { x: -28, y: 190 }), [key]: parseFloat(e.target.value) } }))
+              const sub = { display: 'flex', justifyContent: 'space-between', fontSize: 11, opacity: 0.7 }
+              const slider = { width: '100%', accentColor: '#E07A5F', cursor: 'pointer' }
+              return (
+                <div key={t.name} style={{ marginBottom: 12 }}>
+                  <div style={{ fontWeight: 600, marginBottom: 4 }}>{t.name}</div>
+                  <div style={{ ...sub, marginBottom: 2 }}><span>size</span><span>{sz.toFixed(2)}×</span></div>
+                  <input
+                    type="range" min={0.5} max={1.6} step={0.05} value={sz}
+                    onChange={(e) => setVideoAdjust((a) => ({ ...a, [t.name]: parseFloat(e.target.value) }))}
+                    style={slider}
+                  />
+                  <div style={{ ...sub, margin: '4px 0 2px' }}><span>label x</span><span>{pos.x}px</span></div>
+                  <input type="range" min={-160} max={80} step={2} value={pos.x} onChange={setLab('x')} style={slider} />
+                  <div style={{ ...sub, margin: '4px 0 2px' }}><span>label y</span><span>{pos.y}px</span></div>
+                  <input type="range" min={0} max={260} step={2} value={pos.y} onChange={setLab('y')} style={slider} />
+                </div>
+              )
+            })}
           </div>
 
           <button
