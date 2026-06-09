@@ -69,12 +69,14 @@ function cellAt(c, r, geo) {
     worldY: baseY + jy,
     rot: (hash2(c + 1.1, r + 5.5) * 2 - 1) * 7,
     sizeVar: 0.92 + hash2(c + 3.3, r + 1.9) * 0.16,
+    // stable, scattered pop-in delay so neighbours never spring up in unison
+    popDelay: hash2(c * 2.7 + 4.3, r * 1.9 + 8.1) * 0.5,
   }
 }
 // ─── /Infinite-canvas layout ─────────────────────────────────────────────────
 
 export default function App() {
-  const [view, setView] = useState('experience') // 'experience' | 'grid'
+  const [view, setView] = useState('world') // 'world' | 'grid'
   const [selected, setSelected] = useState(null)
   const [offset, setOffset] = useState({ x: 0, y: 0 })
   const [dragging, setDragging] = useState(false)
@@ -87,7 +89,7 @@ export default function App() {
   const [spacing, setSpacing] = useState(1.05) // cell-gap multiplier
   const [diagonalDeg, setDiagonalDeg] = useState(26) // column lean of the scatter
   const [jitterX, setJitterX] = useState(0.5) // organic x offset
-  const [jitterY, setJitterY] = useState(2.0) // organic y offset
+  const [jitterY, setJitterY] = useState(3.0) // organic y offset
   const [playMode, setPlayMode] = useState('hover') // 'auto' | 'hover' — video playback
   const [videoScale, setVideoScale] = useState(1.5) // global size of the animated familiars
   // per-familiar size multiplier (on top of videoScale), seeded from the data
@@ -118,17 +120,114 @@ export default function App() {
 
   const onPointerUp = useCallback(() => setDragging(false), [])
 
+  const [menuOpen, setMenuOpen] = useState(false)
+  const tabs = ['Meet Familiars', 'Platform Vision', 'Our Team']
+  const toGrid = view === 'world'
+  const toggleView = () => { setSelected(null); setView(toGrid ? 'grid' : 'world') }
+
   return (
     <div className="h-screen w-screen overflow-hidden bg-cream relative select-none">
-      {/* Logo */}
-      <header className="absolute top-0 left-0 z-40 px-8 py-6">
-        <img src="/fm&m-logo.png" alt="Familiar Machines & Magic" className="h-8 w-auto" />
+      {/* Persistent header — logo, page tabs and cart, shared by both views.
+          The strip itself ignores pointer events so the canvas stays draggable
+          underneath; only the actual controls capture clicks. */}
+      <header className="absolute top-0 left-0 right-0 z-40 flex items-center px-6 md:px-8 py-5 pointer-events-none">
+        <img src="/fm&m-logo.png" alt="Familiar Machines & Magic" className="h-12 w-auto shrink-0" />
+
+        {/* Tabs — inline pill on desktop, pushed to the right next to the cart */}
+        <nav className="ml-auto hidden md:flex items-center gap-1 bg-white border border-dark-brown/15 rounded-lg px-2 py-2 shadow-sm pointer-events-auto">
+          {tabs.map((t) => (
+            <button
+              key={t}
+              className="px-4 py-1.5 text-sm font-medium text-dark-brown rounded-md hover:bg-cream transition-colors"
+            >
+              {t}
+            </button>
+          ))}
+        </nav>
+
+        {/* Tabs — hamburger on mobile; opens the side sheet below the header.
+            Hidden while open (the sheet has its own hamburger at the same spot). */}
+        <button
+          onClick={() => setMenuOpen((o) => !o)}
+          className={`ml-auto md:hidden w-11 h-11 rounded-lg bg-white border border-dark-brown/15 shadow-sm flex flex-col items-center justify-center gap-[5px] pointer-events-auto ${menuOpen ? 'opacity-0' : ''}`}
+          aria-label="Menu"
+        >
+          <span className="w-5 h-0.5 bg-dark-brown" />
+          <span className="w-5 h-0.5 bg-dark-brown" />
+          <span className="w-5 h-0.5 bg-dark-brown" />
+        </button>
+
+        {/* Cart — in the header on desktop; lives in the menu sheet on mobile */}
+        <button
+          className="ml-3 hidden md:flex w-12 h-12 rounded-lg items-center justify-center text-white shadow-sm hover:brightness-105 transition pointer-events-auto"
+          style={{ backgroundColor: '#E07A5F' }}
+          aria-label="Cart"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="9" cy="21" r="1" />
+            <circle cx="20" cy="21" r="1" />
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+          </svg>
+        </button>
       </header>
 
+      {/* Mobile menu — full-height side sheet holding the tabs and the cart */}
+      <AnimatePresence>
+        {menuOpen && (
+          <div className="fixed inset-0 z-50 md:hidden">
+            {/* tap anywhere outside the sheet to close (no dimming) */}
+            <button aria-label="Close menu" onClick={() => setMenuOpen(false)} className="absolute inset-0 w-full h-full cursor-default" />
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', stiffness: 320, damping: 34 }}
+              className="absolute top-0 right-0 h-full w-[72%] max-w-xs bg-cream shadow-2xl rounded-l-2xl"
+            >
+              {/* hamburger — closes the menu; sits where the header one was */}
+              <button
+                onClick={() => setMenuOpen(false)}
+                aria-label="Menu"
+                className="absolute top-5 right-6 w-11 h-11 flex flex-col items-center justify-center gap-[5px]"
+              >
+                <span className="w-5 h-0.5 bg-dark-brown" />
+                <span className="w-5 h-0.5 bg-dark-brown" />
+                <span className="w-5 h-0.5 bg-dark-brown" />
+              </button>
+
+              {/* tabs — dividers span the full sheet width, text inset */}
+              <nav className="flex flex-col pt-24">
+                {tabs.map((t) => (
+                  <button
+                    key={t}
+                    onClick={() => setMenuOpen(false)}
+                    className="w-full px-7 py-5 text-2xl font-display font-medium text-dark-brown text-left border-b border-dark-brown/10 first:border-t"
+                  >
+                    {t}
+                  </button>
+                ))}
+              </nav>
+              {/* cart — sits at the same level as the Grid view button */}
+              <button
+                className="absolute bottom-8 right-6 w-14 h-14 rounded-lg flex items-center justify-center text-white shadow-sm"
+                style={{ backgroundColor: '#E07A5F' }}
+                aria-label="Cart"
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="9" cy="21" r="1" />
+                  <circle cx="20" cy="21" r="1" />
+                  <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+                </svg>
+              </button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
       <AnimatePresence mode="wait">
-        {view === 'experience' ? (
+        {view === 'world' ? (
           <ExperienceView
-            key="experience"
+            key="world"
             finalZoom={finalZoom}
             spacing={spacing}
             diagonalDeg={diagonalDeg}
@@ -147,12 +246,44 @@ export default function App() {
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
-            onGrid={() => { setSelected(null); setView('grid') }}
           />
         ) : (
-          <GridView key="grid" onExperience={() => setView('experience')} />
+          <GridView key="grid" />
         )}
       </AnimatePresence>
+
+      {/* Persistent view toggle — same fixed-size button in both views; the icon
+          and label scale out/in when the view flips. */}
+      <button
+        onClick={toggleView}
+        className="absolute bottom-8 left-1/2 -translate-x-1/2 z-40 w-40 h-14 flex items-center justify-center bg-white border border-dark-brown/15 rounded-lg shadow-sm hover:shadow transition-shadow overflow-hidden"
+      >
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span
+            key={view}
+            initial={{ scale: 0.5, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.5, opacity: 0 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="flex items-center gap-3"
+          >
+            {toGrid ? (
+              <span className="grid grid-cols-3 grid-rows-3 gap-[3px]">
+                {Array.from({ length: 9 }).map((_, i) => (
+                  <span key={i} className="w-1.5 h-1.5 rounded-[2px] bg-dark-brown" />
+                ))}
+              </span>
+            ) : (
+              <span className="grid grid-cols-3 gap-[3px] place-content-center">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <span key={i} className="w-1.5 h-1.5 rounded-full bg-dark-brown" />
+                ))}
+              </span>
+            )}
+            <span className="text-sm font-medium text-dark-brown whitespace-nowrap">{toGrid ? 'Grid view' : 'World view'}</span>
+          </motion.span>
+        </AnimatePresence>
+      </button>
 
       {/* Detail panel */}
       <AnimatePresence>
@@ -178,7 +309,7 @@ export default function App() {
   )
 }
 
-function ExperienceView({ finalZoom, spacing, diagonalDeg, jitterX, jitterY, playMode, videoScale, videoAdjust, labelIso, labelPos, offset, dragging, selected, setSelected, moved, onPointerDown, onPointerMove, onPointerUp, onGrid }) {
+function ExperienceView({ finalZoom, spacing, diagonalDeg, jitterX, jitterY, playMode, videoScale, videoAdjust, labelIso, labelPos, offset, dragging, selected, setSelected, moved, onPointerDown, onPointerMove, onPointerUp }) {
   const [hovered, setHovered] = useState(null)
   const [introDone, setIntroDone] = useState(false)
   const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
@@ -211,6 +342,15 @@ function ExperienceView({ finalZoom, spacing, diagonalDeg, jitterX, jitterY, pla
   const cells = useMemo(() => {
     const halfX = size.w / (2 * zoom) + WORLD_MARGIN
     const halfY = size.h / (2 * zoom) + WORLD_MARGIN
+    // A cell's centre on screen is viewport-centre + zoom·(world + offset). It's
+    // "in frame" when that centre sits inside the viewport — that's what gates the
+    // pop-in, so the scale-up plays *after* the familiar has crossed into view
+    // (it's mounted earlier, off-screen in the buffer, but stays at scale 0).
+    const inFrame = (wx, wy) => {
+      const sx = size.w / 2 + zoom * (wx + offset.x)
+      const sy = size.h / 2 + zoom * (wy + offset.y)
+      return sx >= 0 && sx <= size.w && sy >= 0 && sy <= size.h
+    }
     const rMin = Math.floor((-halfY - offset.y) / cellSize) - 1
     const rMax = Math.ceil((halfY - offset.y) / cellSize) + 1
     const out = []
@@ -218,7 +358,11 @@ function ExperienceView({ finalZoom, spacing, diagonalDeg, jitterX, jitterY, pla
       const shear = slope * (r * cellSize)
       const cMin = Math.floor((-halfX - offset.x - shear) / cellSize) - 1
       const cMax = Math.ceil((halfX - offset.x - shear) / cellSize) + 1
-      for (let c = cMin; c <= cMax; c++) out.push(cellAt(c, r, geo))
+      for (let c = cMin; c <= cMax; c++) {
+        const cl = cellAt(c, r, geo)
+        cl.inView = inFrame(cl.worldX, cl.worldY)
+        out.push(cl)
+      }
     }
     return out
   }, [offset.x, offset.y, size.w, size.h, cellSize, slope, geo.jitX, geo.jitY, zoom])
@@ -230,26 +374,6 @@ function ExperienceView({ finalZoom, spacing, diagonalDeg, jitterX, jitterY, pla
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, scale: 0.85, transition: { duration: 0.4 } }}
     >
-      {/* Top toolbar */}
-      <motion.div
-        className="absolute top-6 left-1/2 -translate-x-1/2 z-40"
-        initial={{ opacity: 0, y: -12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 1.9, ...spring }}
-      >
-        <button
-          onClick={onGrid}
-          className="flex items-center gap-3 bg-white border border-dark-brown/15 rounded-xl px-2 py-2 shadow-sm hover:shadow transition-shadow"
-        >
-          <span className="grid grid-cols-3 gap-0.5 w-8 h-8 place-content-center px-2">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <span key={i} className="w-1 h-1 rounded-full bg-dark-brown" />
-            ))}
-          </span>
-          <span className="text-sm font-medium text-dark-brown pr-3">grid view</span>
-        </button>
-      </motion.div>
-
       {/* Camera: opening zoom — hold zoomed-out, then ease in to finalZoom. Once
           that first run completes, switch to a snappy spring so live finalZoom
           tweaks respond immediately without replaying the hold. */}
@@ -277,99 +401,110 @@ function ExperienceView({ finalZoom, spacing, diagonalDeg, jitterX, jitterY, pla
           }}
         >
           <AnimatePresence>
-            {cells.map((cell) => {
-              const f = cell.type
-              const isSelected = selected && selected.key === cell.key
-              return (
-                <motion.figure
-                  key={cell.key}
-                  // fixed 176px box (w-44 h-44), center-anchored so worldX/worldY
-                  // is the creature's centre relative to the viewport centre.
-                  className="absolute w-44 h-44"
-                  style={{
-                    left: `${size.w / 2 + cell.worldX}px`,
-                    top: `${size.h / 2 + cell.worldY}px`,
-                    marginLeft: '-88px',
-                    marginTop: '-88px',
-                  }}
-                  initial={{ opacity: 0, scale: 0 }}
-                  animate={{ opacity: isSelected ? 0 : 1, scale: isSelected ? 0 : 1 }}
-                  exit={{ opacity: 0, scale: 0 }}
-                  transition={spring}
-                  onPointerEnter={() => setHovered(cell.key)}
-                  onPointerLeave={() => setHovered(null)}
-                  onClick={() => { if (!moved.current) setSelected({ ...f, key: cell.key }) }}
-                >
-                  {f.video ? (
-                    <HeroVideo
-                      src={f.video}
-                      mode={playMode}
-                      dragging={dragging}
-                      hovered={hovered === cell.key}
-                      expand={playMode === 'auto'}
-                      baseScale={videoScale * (videoAdjust[f.name] ?? 1) * cell.sizeVar}
-                    />
-                  ) : (
-                    <motion.img
-                      src={f.img}
-                      alt={f.name}
-                      draggable={false}
-                      style={{ rotate: cell.rot }}
-                      whileHover={{ scale: 1.12 }}
-                      transition={spring}
-                      className="w-44 h-44 object-contain drop-shadow-xl cursor-pointer"
-                    />
-                  )}
-                  {/* Isometric ground label */}
-                  <AnimatePresence>
-                    {hovered === cell.key && !selected && (
-                      <motion.figcaption
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.2 }}
-                        className="absolute z-20 whitespace-nowrap pointer-events-none text-dark-brown flex flex-col leading-none"
-                        style={{ left: `${labelPos[f.name]?.x ?? -28}px`, top: `${labelPos[f.name]?.y ?? 190}px`, transform: `rotate(${labelIso}deg) skewX(18deg)`, transformOrigin: 'left top' }}
-                      >
-                        <span className="font-display font-bold text-xs">{f.name}</span>
-                        <span className="font-display text-[9px] text-right text-dark-brown/70 mt-0.5">{f.personality}</span>
-                      </motion.figcaption>
-                    )}
-                  </AnimatePresence>
-                </motion.figure>
-              )
-            })}
+            {cells.map((cell) => (
+              <FamiliarFigure
+                key={cell.key}
+                cell={cell}
+                size={size}
+                selected={selected}
+                hovered={hovered}
+                setHovered={setHovered}
+                setSelected={setSelected}
+                moved={moved}
+                dragging={dragging}
+                playMode={playMode}
+                videoScale={videoScale}
+                videoAdjust={videoAdjust}
+                labelIso={labelIso}
+                labelPos={labelPos}
+              />
+            ))}
           </AnimatePresence>
         </div>
       </motion.div>
 
-      {/* Bottom toolbar */}
-      <motion.div
-        className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-stretch"
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 2.0, ...spring }}
-      >
-        <button className="flex items-center gap-2 bg-dark-brown text-cream rounded-l-xl pl-3 pr-4 py-2.5">
-          <span className="flex flex-col gap-1">
-            <span className="w-4 h-0.5 bg-cream" /><span className="w-4 h-0.5 bg-cream" /><span className="w-4 h-0.5 bg-cream" />
-          </span>
-          <span className="text-sm font-medium">menu</span>
-        </button>
-        <button className="flex items-center gap-2 bg-white border border-dark-brown/15 rounded-r-xl pl-3 pr-4 py-2.5 -ml-px">
-          <span className="text-dark-brown">⇅</span>
-          <span className="text-sm font-medium text-dark-brown">filter</span>
-        </button>
-      </motion.div>
-
       {/* Drag hint */}
       <motion.div
-        className="absolute bottom-8 right-8 z-40 flex items-center gap-2 text-sm font-medium text-dark-brown/50"
+        className="absolute bottom-8 left-8 z-40 flex items-center gap-2 text-sm font-medium text-dark-brown/50 pointer-events-none"
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.2 }}
       >
         <span>✛</span> Drag to explore
       </motion.div>
     </motion.div>
+  )
+}
+
+// One familiar on the infinite canvas. It mounts while still off-screen in the
+// buffer ring (held at scale 0) and only springs up once `cell.inView` first
+// turns true — i.e. after it has crossed into the viewport — so the user
+// actually sees the scale-up. `shown` latches so it never re-pops or shrinks
+// back while it stays mounted.
+function FamiliarFigure({ cell, size, selected, hovered, setHovered, setSelected, moved, dragging, playMode, videoScale, videoAdjust, labelIso, labelPos }) {
+  const f = cell.type
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    if (cell.inView) setShown(true)
+  }, [cell.inView])
+
+  const isSelected = selected && selected.key === cell.key
+  const visible = shown && !isSelected
+
+  return (
+    <motion.figure
+      // fixed 176px box (w-44 h-44), center-anchored so worldX/worldY is the
+      // creature's centre relative to the viewport centre.
+      className="absolute w-44 h-44"
+      style={{
+        left: `${size.w / 2 + cell.worldX}px`,
+        top: `${size.h / 2 + cell.worldY}px`,
+        marginLeft: '-88px',
+        marginTop: '-88px',
+      }}
+      initial={{ opacity: 0, scale: 0 }}
+      animate={{ opacity: visible ? 1 : 0, scale: visible ? 1 : 0 }}
+      exit={{ opacity: 0, scale: 0 }}
+      transition={{ ...spring, delay: visible ? cell.popDelay : 0 }}
+      onPointerEnter={() => setHovered(cell.key)}
+      onPointerLeave={() => setHovered(null)}
+      onClick={() => { if (!moved.current) setSelected({ ...f, key: cell.key }) }}
+    >
+      {f.video ? (
+        <HeroVideo
+          src={f.video}
+          mode={playMode}
+          dragging={dragging}
+          hovered={hovered === cell.key}
+          expand={playMode === 'auto'}
+          baseScale={videoScale * (videoAdjust[f.name] ?? 1) * cell.sizeVar}
+        />
+      ) : (
+        <motion.img
+          src={f.img}
+          alt={f.name}
+          draggable={false}
+          style={{ rotate: cell.rot }}
+          whileHover={{ scale: 1.12 }}
+          transition={spring}
+          className="w-44 h-44 object-contain drop-shadow-xl cursor-pointer"
+        />
+      )}
+      {/* Isometric ground label */}
+      <AnimatePresence>
+        {hovered === cell.key && !selected && (
+          <motion.figcaption
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="absolute z-20 whitespace-nowrap pointer-events-none text-dark-brown flex flex-col leading-none"
+            style={{ left: `${labelPos[f.name]?.x ?? -28}px`, top: `${labelPos[f.name]?.y ?? 190}px`, transform: `rotate(${labelIso}deg) skewX(18deg)`, transformOrigin: 'left top' }}
+          >
+            <span className="font-display font-bold text-xs">{f.name}</span>
+            <span className="font-display text-[9px] text-right text-dark-brown/70 mt-0.5">{f.personality}</span>
+          </motion.figcaption>
+        )}
+      </AnimatePresence>
+    </motion.figure>
   )
 }
 
@@ -470,19 +605,24 @@ function Spin360({ frames, alt }) {
       initial={{ scale: 0.8, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
       transition={{ delay: 0.2, ...spring }}
-      className="relative flex flex-col items-center select-none"
+      className="relative w-full flex flex-col items-center select-none"
     >
-      <img
-        src={frames[index]}
-        alt={alt}
-        draggable={false}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={endDrag}
-        onPointerEnter={(e) => setCursor({ x: e.clientX, y: e.clientY, show: true })}
-        onPointerLeave={(e) => { setCursor((c) => ({ ...c, show: false })); endDrag(e) }}
-        className="max-h-[75vh] w-auto object-contain cursor-none touch-none"
-      />
+      {/* portrait frames (540×960) cropped to a square so the creature fills it
+          and the empty top/bottom is trimmed — much tighter vertical spacing */}
+      <div className="aspect-square w-full max-w-[68vh] mx-auto overflow-hidden">
+        <img
+          src={frames[index]}
+          alt={alt}
+          draggable={false}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onPointerEnter={(e) => setCursor({ x: e.clientX, y: e.clientY, show: true })}
+          onPointerLeave={(e) => { setCursor((c) => ({ ...c, show: false })); endDrag(e) }}
+          className="w-full h-full object-cover cursor-none touch-none"
+          style={{ objectPosition: '50% 60%' }}
+        />
+      </div>
 
       {/* custom "Drag" cursor that follows the pointer over the frames */}
       {cursor.show && (
@@ -503,97 +643,79 @@ function Spin360({ frames, alt }) {
 
 function DetailPanel({ familiar, onClose }) {
   return (
-    <>
-      {/* Close button on the divider */}
-      <motion.button
+    <motion.aside
+      initial={{ x: '-100%' }}
+      animate={{ x: 0 }}
+      exit={{ x: '-100%' }}
+      transition={{ type: 'spring', stiffness: 200, damping: 30, delay: 0.35 }}
+      style={{ backgroundColor: '#F6F6EF' }}
+      // full screen on mobile, half on desktop
+      className="absolute top-0 left-0 z-40 w-full md:w-1/2 h-full bg-white border-r border-dark-brown/10 shadow-2xl"
+    >
+      {/* Close button — rides the panel edge, stays put while the content scrolls */}
+      <button
         onClick={onClose}
-        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-        transition={{ delay: 0.5 }}
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-12 h-12 bg-white border border-dark-brown/15 flex items-center justify-center text-dark-brown text-xl hover:bg-cream transition-colors"
+        className="absolute z-50 w-12 h-12 rounded-md bg-white border border-dark-brown/15 flex items-center justify-center text-dark-brown text-xl hover:bg-cream transition-colors top-4 right-4 md:top-1/2 md:right-0 md:translate-x-1/2 md:-translate-y-1/2"
       >
         ✕
-      </motion.button>
+      </button>
 
-      <motion.aside
-        initial={{ x: '-100%' }}
-        animate={{ x: 0 }}
-        exit={{ x: '-100%' }}
-        transition={{ type: 'spring', stiffness: 200, damping: 30, delay: 0.35 }}
-        style={{ backgroundColor: '#F6F6EF' }}
-        className="absolute top-0 left-0 z-40 w-1/2 h-full bg-white border-r border-dark-brown/10 shadow-2xl px-10 py-20 flex flex-col"
-      >
+      {/* Scrollable content — the 360 stays full-size; details flow below it */}
+      <div className="h-full overflow-y-auto px-6 md:px-10 py-20">
         <h1 className="relative z-10 font-display font-medium text-dark-brown text-6xl md:text-7xl leading-none mb-4">
           {familiar.name}
         </h1>
 
-        <div className="flex-1 flex items-center gap-8 min-h-0">
-          {/* Thumbnails */}
-          <div className="flex flex-col gap-3">
-            {familiarTypes.map((t) => (
-              <div
-                key={t.name}
-                className={`w-16 h-16 rounded-xl border bg-white flex items-center justify-center ${
-                  t.name === familiar.name ? 'border-dark-brown' : 'border-dark-brown/15'
-                }`}
-              >
-                <img src={t.img} alt={t.name} className="w-12 h-12 object-contain" />
-              </div>
-            ))}
-          </div>
-          {/* Hero — interactive 360 spin if frames exist, else static image */}
-          <div className="flex-1 flex items-center justify-center min-w-0">
-            {familiar.frames?.length ? (
-              <Spin360 frames={familiar.frames} alt={familiar.name} />
-            ) : (
-              <motion.img
-                src={familiar.img}
-                alt={familiar.name}
-                initial={{ scale: 0.8, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.2, ...spring }}
-                className="max-h-[50vh] w-auto object-contain drop-shadow-2xl"
-              />
-            )}
-          </div>
+        {/* Hero — interactive 360 spin if frames exist, else static image.
+            Pulled up under the title so it overlaps the image's empty top. */}
+        <div className="flex items-center justify-center -mt-4 mb-2">
+          {familiar.frames?.length ? (
+            <Spin360 frames={familiar.frames} alt={familiar.name} />
+          ) : (
+            <motion.img
+              src={familiar.img}
+              alt={familiar.name}
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: 0.2, ...spring }}
+              className="max-h-[82vh] max-w-full w-auto object-contain drop-shadow-2xl"
+            />
+          )}
         </div>
 
+        {/* Details + CTA */}
         <div className="relative z-10 mt-6">
-          <p className="text-sm text-dark-brown/60 max-w-md leading-relaxed mb-4">{familiar.detail}</p>
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-dark-brown">{familiar.spec}</span>
-            <button className="flex items-center gap-2 bg-dark-brown text-cream rounded-xl px-5 py-3 text-sm font-medium hover:bg-deep-brown transition-colors">
-              explore collection <span>→</span>
-            </button>
-          </div>
+          <p className="text-sm text-dark-brown/60 leading-relaxed mb-5">{familiar.detail}</p>
+          <dl className="border-t border-dark-brown/10 mb-6">
+            {[
+              ['Personality', familiar.personality],
+              ['Breed', familiar.breed],
+              ['Size', familiar.size],
+              ['Temper', familiar.temper],
+            ].map(([k, v]) => (
+              <div key={k} className="flex items-center justify-between py-2.5 border-b border-dark-brown/10">
+                <dt className="text-sm text-dark-brown/50">{k}</dt>
+                <dd className="text-sm font-medium text-dark-brown">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <button className="w-full flex items-center justify-center gap-2 bg-dark-brown text-cream rounded-lg px-5 py-4 text-sm font-medium hover:bg-deep-brown transition-colors">
+            bring it home <span>→</span>
+          </button>
         </div>
-      </motion.aside>
-    </>
+      </div>
+    </motion.aside>
   )
 }
 
-function GridView({ onExperience }) {
+function GridView() {
   return (
     <motion.div
-      className="absolute inset-0 z-20 overflow-y-auto bg-cream px-8 pb-20"
+      className="absolute inset-0 z-20 overflow-y-auto bg-cream px-8 pt-24 pb-28"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
     >
-      {/* Toolbar */}
-      <div className="sticky top-0 pt-6 flex justify-center z-10">
-        <button
-          onClick={onExperience}
-          className="flex items-center gap-3 bg-white border border-dark-brown/15 rounded-xl px-2 py-2 shadow-sm"
-        >
-          <span className="grid grid-cols-3 gap-0.5 w-8 h-8 place-content-center px-2">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <span key={i} className="w-1 h-1 rounded-full bg-dark-brown" />
-            ))}
-          </span>
-          <span className="text-sm font-medium text-dark-brown pr-3">experience view</span>
-        </button>
-      </div>
-
       {/* Title */}
       <motion.div
         initial={{ opacity: 0, y: 30 }}
@@ -617,7 +739,7 @@ function GridView({ onExperience }) {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.3 + i * 0.08, ...spring }}
-            className="group aspect-square rounded-3xl border border-dark-brown/10 bg-white flex flex-col items-center justify-center p-8 hover:shadow-lg transition-shadow cursor-pointer"
+            className="group aspect-square rounded-3xl border border-dark-brown/10 bg-cream flex flex-col items-center justify-center p-8 hover:shadow-lg transition-shadow cursor-pointer"
           >
             <img
               src={t.img}
@@ -652,8 +774,8 @@ function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagon
   return (
     <div
       style={{
-        position: 'fixed', top: 12, right: 12, zIndex: 9999,
-        width: 240, borderRadius: 12,
+        position: 'fixed', top: 8, right: 8, zIndex: 9999,
+        width: collapsed ? 'auto' : 240, borderRadius: collapsed ? 8 : 12,
         background: 'rgba(28,22,18,0.92)', color: '#F6F6EF',
         font: '12px/1.4 ui-sans-serif, system-ui, sans-serif',
         boxShadow: '0 8px 24px rgba(0,0,0,0.25)', backdropFilter: 'blur(6px)',
@@ -665,14 +787,14 @@ function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagon
       <button
         onClick={() => setCollapsed((c) => !c)}
         style={{
-          width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: collapsed ? '12px 16px' : '14px 16px 10px', border: 'none', background: 'transparent',
-          color: 'inherit', cursor: 'pointer',
-          fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', fontSize: 10, opacity: 0.7,
+          width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: collapsed ? 4 : 8,
+          padding: collapsed ? '5px 9px' : '14px 16px 10px', border: 'none', background: 'transparent',
+          color: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap',
+          fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', fontSize: collapsed ? 9 : 10, opacity: collapsed ? 0.6 : 0.7,
         }}
       >
-        <span>Layout controls · temp</span>
-        <span style={{ fontSize: 12, opacity: 0.9 }}>{collapsed ? '▸' : '▾'}</span>
+        <span>{collapsed ? 'temp' : 'Layout controls · temp'}</span>
+        <span style={{ fontSize: collapsed ? 10 : 12, opacity: 0.9 }}>{collapsed ? '▸' : '▾'}</span>
       </button>
 
       {!collapsed && (

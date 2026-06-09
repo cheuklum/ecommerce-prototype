@@ -39,6 +39,9 @@ export const familiarTypes = [
     personality: 'Quietly Curious',
     collection: 'Spotted Series',
     spec: 'Familiar ø 28 · v01',
+    breed: 'Spotted Longhair',
+    size: '28 cm',
+    temper: 'Gentle',
     detail:
       'A soft grey coat dusted with charcoal spots. Pebble takes in the world with quiet wonder and pads over the moment you go still.',
     frames: spin1,
@@ -53,6 +56,9 @@ export const familiarTypes = [
     personality: 'Gentle Dreamer',
     collection: 'Cloud Series',
     spec: 'Familiar ø 26 · v01',
+    breed: 'Cloud Merino',
+    size: '26 cm',
+    temper: 'Sleepy',
     detail:
       'A warm, downy cream coat made for slow afternoons. Biscuit dozes easily and tucks in close when the light goes soft.',
     frames: spin2,
@@ -67,6 +73,9 @@ export const familiarTypes = [
     personality: 'Shy Wanderer',
     collection: 'Meadow Series',
     spec: 'Familiar ø 27 · v02',
+    breed: 'Meadow Fawn',
+    size: '27 cm',
+    temper: 'Timid',
     detail:
       'A dappled fawn coat the colour of dry grass. Clover is gentle and a little shy, warming up with patience and a quiet voice.',
     frames: spin3,
@@ -80,6 +89,9 @@ export const familiarTypes = [
     personality: 'Warm Wiggler',
     collection: 'Clay Series',
     spec: 'Familiar ø 25 · v02',
+    breed: 'Clay Ridgeback',
+    size: '25 cm',
+    temper: 'Lively',
     detail:
       'A warm clay-orange coat with a soft spine. Ember runs warm to the touch and wiggles all over when it senses you are excited.',
     frames: ember360,
@@ -95,6 +107,9 @@ export const familiarTypes = [
     personality: 'Quiet Watcher',
     collection: 'Midnight Series',
     spec: 'Familiar ø 26 · v03',
+    breed: 'Midnight Sleek',
+    size: '26 cm',
+    temper: 'Watchful',
     detail:
       'A sleek midnight coat that drinks the light. Pepper moves softly and watches closely, warming only for the ones it trusts.',
     frames: spin5,
@@ -109,6 +124,9 @@ export const familiarTypes = [
     personality: 'Snowy Softie',
     collection: 'Drift Series',
     spec: 'Familiar ø 27 · v03',
+    breed: 'Drift Down',
+    size: '27 cm',
+    temper: 'Cuddly',
     detail:
       'Soft as fresh snowfall with a pale, downy coat. Marshmallow drifts close on cold evenings and hums when it is content.',
     frames: spin6,
@@ -123,6 +141,9 @@ export const familiarTypes = [
     personality: 'Calm Presence',
     collection: 'Slate Series',
     spec: 'Familiar ø 25 · v03',
+    breed: 'Slate Shorthair',
+    size: '25 cm',
+    temper: 'Easygoing',
     detail:
       'A smoke-grey coat with a steady, easy temperament. Smokey keeps a calm presence and leans in when the room goes quiet.',
     frames: spin7,
