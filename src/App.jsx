@@ -609,7 +609,7 @@ function Spin360({ frames, alt }) {
     >
       {/* portrait frames (540×960) cropped to a square so the creature fills it
           and the empty top/bottom is trimmed — much tighter vertical spacing */}
-      <div className="aspect-square w-full max-w-[68vh] mx-auto overflow-hidden">
+      <div className="aspect-square w-4/5 max-w-[54vh] mx-auto overflow-hidden">
         <img
           src={frames[index]}
           alt={alt}
