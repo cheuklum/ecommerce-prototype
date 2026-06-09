@@ -4,52 +4,74 @@ import { familiarTypes } from './data/familiars'
 
 const spring = { type: 'spring', stiffness: 260, damping: 22 }
 
-// ─── TEMP: procedural layout for the control panel ──────────────────────────
-// Deterministic pseudo-random in [0,1] so jitter stays stable per cell.
-function tempRand(i, salt) {
-  const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453
+// ─── Infinite-canvas layout ─────────────────────────────────────────────────
+// The world is an unbounded grid of cells. Each cell deterministically derives
+// its familiar type, jitter, rotation and size from its (col,row) coordinates,
+// so the world is stable as you drag back and forth — yet only the cells inside
+// the viewport (plus a small buffer ring) are ever mounted. A cell springs in
+// the moment it enters that ring, which reads as the creature "spawning".
+
+// Cheap, stable pseudo-random in [0,1] keyed on two coordinates.
+function hash2(a, b) {
+  const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453
   return x - Math.floor(x)
 }
 
-// 5×5 grid sheared about center by `diagonalDeg`; `spacing` scales the gap;
-// jitter is split x/y; type is a balanced, shuffled mix (no diagonal stripes).
-// The center cell (hero) is pinned to exactly (50,50) so — combined with the
-// center-anchored figures in ExperienceView — it lands dead-center after zoom.
-function buildTempPositions({ diagonalDeg, spacing, jitterX, jitterY }) {
-  const cols = 5, rows = 5
-  const gap = 20
-  const cx = (cols - 1) / 2, cy = (rows - 1) / 2
-  const slope = Math.tan((diagonalDeg * Math.PI) / 180)
-  const N = cols * rows
-  // hero is the lead familiar (Ember); others cycle through all types
-  const heroType = Math.max(0, familiarTypes.findIndex((f) => f.lead))
-  const pool = Array.from({ length: N }, (_, k) => k % familiarTypes.length)
-  for (let k = N - 1; k > 0; k--) {
-    const j = Math.floor(tempRand(k, 5) * (k + 1))
-    const tmp = pool[k]; pool[k] = pool[j]; pool[j] = tmp
-  }
-  const out = []
-  let i = 0
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const hero = c === 2 && r === 2
-      const baseX = 50 + (c - cx) * gap * spacing
-      const baseY = 50 + (r - cy) * gap * spacing
-      const shear = slope * (baseY - 50)
-      out.push({
-        x: hero ? 50 : baseX + shear + (tempRand(i, 1) * 2 - 1) * jitterX,
-        y: hero ? 50 : baseY + (tempRand(i, 2) * 2 - 1) * jitterY,
-        s: 1.0 + tempRand(i, 3) * 0.2,
-        r: (tempRand(i, 4) * 2 - 1) * 6,
-        t: hero ? heroType : pool[i],
-        hero,
-      })
-      i++
+// A toroidal tile of type indices with NO two orthogonally-adjacent cells equal
+// (seams included, so it tiles the plane seamlessly). Diagonals are avoided too
+// whenever a type is free. With 7 types and at most 4 orthogonal neighbours a
+// valid pick always exists, so adjacency is guaranteed, not best-effort.
+function buildTypeTile(N, size) {
+  const g = Array.from({ length: size }, () => Array(size).fill(-1))
+  const at = (c, r) => g[((r % size) + size) % size][((c % size) + size) % size]
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const ortho = new Set(
+        [at(c - 1, r), at(c + 1, r), at(c, r - 1), at(c, r + 1)].filter((v) => v >= 0)
+      )
+      const diag = new Set(
+        [at(c - 1, r - 1), at(c + 1, r - 1), at(c - 1, r + 1), at(c + 1, r + 1)].filter((v) => v >= 0)
+      )
+      const base = Math.floor(hash2(c, r) * N)
+      let pick = -1
+      let fallback = -1
+      for (let k = 0; k < N; k++) {
+        const cand = (base + k) % N
+        if (ortho.has(cand)) continue
+        if (fallback < 0) fallback = cand // orthogonally valid
+        if (!diag.has(cand)) { pick = cand; break } // also clears diagonals
+      }
+      g[r][c] = pick >= 0 ? pick : fallback
     }
   }
-  return out
+  return g
 }
-// ─── /TEMP ───────────────────────────────────────────────────────────────────
+
+const TYPE_TILE = buildTypeTile(familiarTypes.length, 12)
+const TILE = TYPE_TILE.length
+const BASE_CELL = 280 // px between cell centres at spacing 1×
+const INTRO_ZOOM = 0.78 // camera scale at the start of the opening zoom
+
+// Everything a single cell needs, derived purely from its coordinates. The grid
+// is sheared by `slope` so columns lean at the diagonal angle (the original
+// staggered-diagonal scatter), with stable per-cell jitter on top.
+function cellAt(c, r, geo) {
+  const { cellX, cellY, slope, jitX, jitY } = geo
+  const ti = TYPE_TILE[((r % TILE) + TILE) % TILE][((c % TILE) + TILE) % TILE]
+  const baseX = c * cellX
+  const baseY = r * cellY
+  const jx = (hash2(c * 1.3 + 2.1, r * 0.7 + 9.2) * 2 - 1) * jitX
+  const jy = (hash2(c * 0.9 + 7.7, r * 1.7 + 3.3) * 2 - 1) * jitY
+  return {
+    key: `${c}:${r}`,
+    type: familiarTypes[ti],
+    worldX: baseX + slope * baseY + jx,
+    worldY: baseY + jy,
+    rot: (hash2(c + 1.1, r + 5.5) * 2 - 1) * 7,
+    sizeVar: 0.92 + hash2(c + 3.3, r + 1.9) * 0.16,
+  }
+}
+// ─── /Infinite-canvas layout ─────────────────────────────────────────────────
 
 export default function App() {
   const [view, setView] = useState('experience') // 'experience' | 'grid'
@@ -60,14 +82,14 @@ export default function App() {
   const origin = useRef({ x: 0, y: 0 })
   const moved = useRef(false)
 
-  // TEMP: live-tunable layout params (panel below) — defaults are the baked values
-  const [finalZoom, setFinalZoom] = useState(1.55)
-  const [spacing, setSpacing] = useState(0.9)
-  const [diagonalDeg, setDiagonalDeg] = useState(26)
-  const [jitterX, setJitterX] = useState(0.5)
-  const [jitterY, setJitterY] = useState(2.0)
+  // TEMP: live-tunable params (panel below)
+  const [finalZoom, setFinalZoom] = useState(1.55) // camera scale after the opening zoom
+  const [spacing, setSpacing] = useState(1.05) // cell-gap multiplier
+  const [diagonalDeg, setDiagonalDeg] = useState(26) // column lean of the scatter
+  const [jitterX, setJitterX] = useState(0.5) // organic x offset
+  const [jitterY, setJitterY] = useState(2.0) // organic y offset
   const [playMode, setPlayMode] = useState('hover') // 'auto' | 'hover' — video playback
-  const [videoScale, setVideoScale] = useState(1.5) // global size of the animated (video) familiars
+  const [videoScale, setVideoScale] = useState(1.5) // global size of the animated familiars
   // per-familiar size multiplier (on top of videoScale), seeded from the data
   const [videoAdjust, setVideoAdjust] = useState(() =>
     Object.fromEntries(familiarTypes.map((t) => [t.name, t.videoScaleAdjust ?? 1]))
@@ -76,14 +98,6 @@ export default function App() {
   const [labelIso, setLabelIso] = useState(-30) // rotation of the ground-plane text
   const [labelPos, setLabelPos] = useState(() =>
     Object.fromEntries(familiarTypes.map((t) => [t.name, { x: t.labelX ?? -28, y: t.labelY ?? 190 }]))
-  )
-  const positions = useMemo(
-    () => buildTempPositions({ diagonalDeg, spacing, jitterX, jitterY }),
-    [diagonalDeg, spacing, jitterX, jitterY]
-  )
-  const familiars = useMemo(
-    () => positions.map((pos, i) => ({ id: i + 1, ...familiarTypes[pos.t], ...pos })),
-    [positions]
   )
 
   const onPointerDown = useCallback((e) => {
@@ -115,8 +129,11 @@ export default function App() {
         {view === 'experience' ? (
           <ExperienceView
             key="experience"
-            familiars={familiars}
             finalZoom={finalZoom}
+            spacing={spacing}
+            diagonalDeg={diagonalDeg}
+            jitterX={jitterX}
+            jitterY={jitterY}
             playMode={playMode}
             videoScale={videoScale}
             videoAdjust={videoAdjust}
@@ -156,15 +173,55 @@ export default function App() {
         videoAdjust={videoAdjust} setVideoAdjust={setVideoAdjust}
         labelIso={labelIso} setLabelIso={setLabelIso}
         labelPos={labelPos} setLabelPos={setLabelPos}
-        positions={positions}
       />
     </div>
   )
 }
 
-function ExperienceView({ familiars, finalZoom, playMode, videoScale, videoAdjust, labelIso, labelPos, offset, dragging, selected, setSelected, moved, onPointerDown, onPointerMove, onPointerUp, onGrid }) {
+function ExperienceView({ finalZoom, spacing, diagonalDeg, jitterX, jitterY, playMode, videoScale, videoAdjust, labelIso, labelPos, offset, dragging, selected, setSelected, moved, onPointerDown, onPointerMove, onPointerUp, onGrid }) {
   const [hovered, setHovered] = useState(null)
   const [introDone, setIntroDone] = useState(false)
+  const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
+
+  useEffect(() => {
+    const on = () => setSize({ w: window.innerWidth, h: window.innerHeight })
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+
+  // Sheared-grid geometry from the layout controls. Jitter sliders are in the
+  // original ~percent units (gap = 20), converted to px against the cell size.
+  const cellSize = BASE_CELL * spacing
+  const slope = Math.tan((diagonalDeg * Math.PI) / 180)
+  const geo = {
+    cellX: cellSize,
+    cellY: cellSize,
+    slope,
+    jitX: (jitterX / 20) * cellSize,
+    jitY: (jitterY / 20) * cellSize,
+  }
+  const WORLD_MARGIN = 200 // world-space buffer ring (≈ one creature) so spawns never pop
+
+  // Only the cells inside the viewport (+ buffer) are built. The camera scales
+  // by `zoom`, so the world span the viewport covers is size/(2·zoom); we cull
+  // at the opening (most zoomed-out) scale until the intro finishes, so the wide
+  // opening frame never shows empty edges. Each row's column band is shifted by
+  // the shear so the leaning columns stay covered.
+  const zoom = introDone ? finalZoom : INTRO_ZOOM
+  const cells = useMemo(() => {
+    const halfX = size.w / (2 * zoom) + WORLD_MARGIN
+    const halfY = size.h / (2 * zoom) + WORLD_MARGIN
+    const rMin = Math.floor((-halfY - offset.y) / cellSize) - 1
+    const rMax = Math.ceil((halfY - offset.y) / cellSize) + 1
+    const out = []
+    for (let r = rMin; r <= rMax; r++) {
+      const shear = slope * (r * cellSize)
+      const cMin = Math.floor((-halfX - offset.x - shear) / cellSize) - 1
+      const cMax = Math.ceil((halfX - offset.x - shear) / cellSize) + 1
+      for (let c = cMin; c <= cMax; c++) out.push(cellAt(c, r, geo))
+    }
+    return out
+  }, [offset.x, offset.y, size.w, size.h, cellSize, slope, geo.jitX, geo.jitY, zoom])
 
   return (
     <motion.div
@@ -193,90 +250,96 @@ function ExperienceView({ familiars, finalZoom, playMode, videoScale, videoAdjus
         </button>
       </motion.div>
 
-      {/* Draggable canvas — zoom-in intro */}
+      {/* Camera: opening zoom — hold zoomed-out, then ease in to finalZoom. Once
+          that first run completes, switch to a snappy spring so live finalZoom
+          tweaks respond immediately without replaying the hold. */}
       <motion.div
         className={`absolute inset-0 z-10 ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerLeave={onPointerUp}
-        initial={{ scale: 0.78 }}
+        style={{ transformOrigin: '50% 50%' }}
+        initial={{ scale: INTRO_ZOOM }}
         animate={{ scale: finalZoom }}
-        // Intro: hold zoomed-out for 2s, then ease in to finalZoom. Once that
-        // first run completes, switch to a snappy spring so live zoom-slider
-        // tweaks respond immediately without replaying the 2s hold.
         transition={introDone
           ? { type: 'spring', stiffness: 140, damping: 24 }
           : { delay: 2, duration: 1.6, ease: [0.22, 1, 0.36, 1] }}
         onAnimationComplete={() => setIntroDone(true)}
       >
+        {/* World layer: translated by the drag offset; children live in world
+            coordinates anchored at the viewport centre. */}
         <div
-          className="absolute"
+          className="absolute inset-0"
           style={{
-            width: '155%', height: '155%', left: '-27.5%', top: '-27.5%',
             transform: `translate(${offset.x}px, ${offset.y}px)`,
             transition: dragging ? 'none' : 'transform 0.45s cubic-bezier(0.22,1,0.36,1)',
           }}
         >
-          {familiars.map((f, i) => (
-            <motion.figure
-              key={f.id}
-              className="absolute"
-              // center-anchored (image is 176px → shift by half) so f.x/f.y is the
-              // creature's center; the hero at (50,50) lands dead-center on zoom.
-              style={{ left: `${f.x}%`, top: `${f.y}%`, marginLeft: '-88px', marginTop: '-88px' }}
-              initial={{ opacity: 0, scale: 0 }}
-              // figure pops to scale 1 (uniform); per-familiar size comes from the
-              // video's baseScale, so every instance matches the layout-control size.
-              animate={{ opacity: selected && selected.id === f.id ? 0 : 1, scale: selected && selected.id === f.id ? 0 : 1 }}
-              transition={selected && selected.id === f.id ? { ...spring } : { delay: 0.4 + i * 0.06, ...spring }}
-              onPointerEnter={() => setHovered(f.id)}
-              onPointerLeave={() => setHovered(null)}
-              onClick={() => { if (!moved.current) setSelected(f) }}
-            >
-              {f.video ? (
-                // Every video-bearing familiar plays its looping stretch. Parked
-                // on frame 1 whenever it shouldn't play (during the intro zoom and
-                // idle in hover mode) so every transition into playback is
-                // seamless. Paused during drags; expands on hover in auto mode.
-                <HeroVideo
-                  src={f.video}
-                  mode={playMode}
-                  introDone={introDone}
-                  dragging={dragging}
-                  hovered={hovered === f.id}
-                  expand={playMode === 'auto'}
-                  baseScale={videoScale * (videoAdjust[f.name] ?? 1)}
-                />
-              ) : (
-                <motion.img
-                  src={f.img}
-                  alt={f.name}
-                  draggable={false}
-                  style={{ rotate: f.r }}
-                  whileHover={{ scale: 1.12 }}
+          <AnimatePresence>
+            {cells.map((cell) => {
+              const f = cell.type
+              const isSelected = selected && selected.key === cell.key
+              return (
+                <motion.figure
+                  key={cell.key}
+                  // fixed 176px box (w-44 h-44), center-anchored so worldX/worldY
+                  // is the creature's centre relative to the viewport centre.
+                  className="absolute w-44 h-44"
+                  style={{
+                    left: `${size.w / 2 + cell.worldX}px`,
+                    top: `${size.h / 2 + cell.worldY}px`,
+                    marginLeft: '-88px',
+                    marginTop: '-88px',
+                  }}
+                  initial={{ opacity: 0, scale: 0 }}
+                  animate={{ opacity: isSelected ? 0 : 1, scale: isSelected ? 0 : 1 }}
+                  exit={{ opacity: 0, scale: 0 }}
                   transition={spring}
-                  className="w-44 h-44 object-contain drop-shadow-xl cursor-pointer"
-                />
-              )}
-              {/* Isometric ground label */}
-              <AnimatePresence>
-                {hovered === f.id && !selected && (
-                  <motion.figcaption
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="absolute z-20 whitespace-nowrap pointer-events-none text-dark-brown flex flex-col leading-none"
-                    style={{ left: `${labelPos[f.name]?.x ?? -28}px`, top: `${labelPos[f.name]?.y ?? 190}px`, transform: `rotate(${labelIso}deg) skewX(18deg)`, transformOrigin: 'left top' }}
-                  >
-                    <span className="font-display font-bold text-xs">{f.name}</span>
-                    <span className="font-display text-[9px] text-right text-dark-brown/70 mt-0.5">{f.personality}</span>
-                  </motion.figcaption>
-                )}
-              </AnimatePresence>
-            </motion.figure>
-          ))}
+                  onPointerEnter={() => setHovered(cell.key)}
+                  onPointerLeave={() => setHovered(null)}
+                  onClick={() => { if (!moved.current) setSelected({ ...f, key: cell.key }) }}
+                >
+                  {f.video ? (
+                    <HeroVideo
+                      src={f.video}
+                      mode={playMode}
+                      dragging={dragging}
+                      hovered={hovered === cell.key}
+                      expand={playMode === 'auto'}
+                      baseScale={videoScale * (videoAdjust[f.name] ?? 1) * cell.sizeVar}
+                    />
+                  ) : (
+                    <motion.img
+                      src={f.img}
+                      alt={f.name}
+                      draggable={false}
+                      style={{ rotate: cell.rot }}
+                      whileHover={{ scale: 1.12 }}
+                      transition={spring}
+                      className="w-44 h-44 object-contain drop-shadow-xl cursor-pointer"
+                    />
+                  )}
+                  {/* Isometric ground label */}
+                  <AnimatePresence>
+                    {hovered === cell.key && !selected && (
+                      <motion.figcaption
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="absolute z-20 whitespace-nowrap pointer-events-none text-dark-brown flex flex-col leading-none"
+                        style={{ left: `${labelPos[f.name]?.x ?? -28}px`, top: `${labelPos[f.name]?.y ?? 190}px`, transform: `rotate(${labelIso}deg) skewX(18deg)`, transformOrigin: 'left top' }}
+                      >
+                        <span className="font-display font-bold text-xs">{f.name}</span>
+                        <span className="font-display text-[9px] text-right text-dark-brown/70 mt-0.5">{f.personality}</span>
+                      </motion.figcaption>
+                    )}
+                  </AnimatePresence>
+                </motion.figure>
+              )
+            })}
+          </AnimatePresence>
         </div>
       </motion.div>
 
@@ -310,25 +373,20 @@ function ExperienceView({ familiars, finalZoom, playMode, videoScale, videoAdjus
   )
 }
 
-// Center-hero looping video. Controlled play/pause: stays on frame 1 whenever
-// `playing` is false (during the intro zoom, or when not hovered in hover mode),
-// and plays/loops when true. Scaled 1.2x but the 176px box is unchanged so the
-// figure stays centered.
-function HeroVideo({ src, mode, introDone, dragging, hovered, expand, baseScale = 1.2 }) {
+// Looping video for a familiar. Controlled play/pause: parks on frame 1 when it
+// shouldn't play (idle in hover mode, or during a drag) and loops when it should.
+function HeroVideo({ src, mode, dragging, hovered, expand, baseScale = 1.2 }) {
   const ref = useRef(null)
 
   useEffect(() => {
     const v = ref.current
     if (!v) return
     if (mode === 'auto') {
-      // loop once the intro zoom finishes; hold in place during drag; park on
-      // frame 1 during the intro.
       v.loop = true
-      if (introDone && !dragging) {
+      if (!dragging) {
         v.play?.().catch(() => {})
       } else {
         v.pause?.()
-        if (!introDone) { try { v.currentTime = 0 } catch (e) { /* not ready */ } }
       }
       return
     }
@@ -339,12 +397,11 @@ function HeroVideo({ src, mode, introDone, dragging, hovered, expand, baseScale 
       v.play?.().catch(() => {})
     } else {
       // mouse left: don't snap back — stop looping and let the current cycle
-      // finish to the last frame (onEnded parks it on frame 1). If already idle,
-      // stay put.
+      // finish to the last frame (onEnded parks it on frame 1).
       v.loop = false
       if (!v.paused) v.play?.().catch(() => {})
     }
-  }, [mode, introDone, dragging, hovered])
+  }, [mode, dragging, hovered])
 
   const onEnded = () => {
     const v = ref.current
@@ -579,21 +636,8 @@ function GridView({ onExperience }) {
 }
 
 // ─── TEMP: floating, collapsible tuning panel ────────────────────────────────
-function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagonalDeg, setDiagonalDeg, jitterX, setJitterX, jitterY, setJitterY, playMode, setPlayMode, videoScale, setVideoScale, videoAdjust, setVideoAdjust, labelIso, setLabelIso, labelPos, setLabelPos, positions }) {
+function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagonalDeg, setDiagonalDeg, jitterX, setJitterX, jitterY, setJitterY, playMode, setPlayMode, videoScale, setVideoScale, videoAdjust, setVideoAdjust, labelIso, setLabelIso, labelPos, setLabelPos }) {
   const [collapsed, setCollapsed] = useState(false)
-  const [copied, setCopied] = useState(false)
-
-  const copyPositions = () => {
-    const body = positions
-      .map(
-        (p) =>
-          `  { x: ${p.x.toFixed(1)}, y: ${p.y.toFixed(1)}, s: ${p.s.toFixed(2)}, r: ${p.r.toFixed(0)}, t: ${p.t}${p.hero ? ', hero: true' : ''} },`
-      )
-      .join('\n')
-    navigator.clipboard.writeText(`const positions = [\n${body}\n]`)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1200)
-  }
 
   const rows = [
     { label: 'Final zoom', value: finalZoom, set: setFinalZoom, min: 0.8, max: 2.5, step: 0.05, fmt: (v) => v.toFixed(2) + '×' },
@@ -647,9 +691,9 @@ function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagon
             </label>
           ))}
 
-          {/* hero video playback toggle */}
+          {/* video playback toggle */}
           <div style={{ marginBottom: 12 }}>
-            <div style={{ marginBottom: 5 }}>Hero video</div>
+            <div style={{ marginBottom: 5 }}>Familiar video</div>
             <div style={{ display: 'flex', gap: 6 }}>
               {[['auto', 'Auto loop'], ['hover', 'On hover']].map(([mode, label]) => (
                 <button
@@ -669,7 +713,7 @@ function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagon
           </div>
 
           {/* per-familiar size (× global Video size) and hover-label offset */}
-          <div style={{ marginBottom: 12 }}>
+          <div style={{ marginBottom: 4 }}>
             <div style={{ marginBottom: 6, fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.04em', opacity: 0.55 }}>
               Familiar size &amp; label
             </div>
@@ -697,17 +741,6 @@ function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagon
               )
             })}
           </div>
-
-          <button
-            onClick={copyPositions}
-            style={{
-              width: '100%', marginTop: 2, padding: '7px 0', borderRadius: 8, border: 'none',
-              background: copied ? '#81B29A' : '#E07A5F', color: '#fff', fontWeight: 600,
-              fontSize: 12, cursor: 'pointer',
-            }}
-          >
-            {copied ? 'Copied ✓' : 'Copy positions[]'}
-          </button>
         </div>
       )}
     </div>

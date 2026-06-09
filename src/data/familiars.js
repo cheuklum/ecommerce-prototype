@@ -113,7 +113,9 @@ export const familiarTypes = [
       'Soft as fresh snowfall with a pale, downy coat. Marshmallow drifts close on cold evenings and hums when it is content.',
     frames: spin6,
     video: move6,
-    videoScaleAdjust: 0.8,
+    videoScaleAdjust: 0.95,
+    labelX: -16,
+    labelY: 230,
   },
   {
     img: familiar7,
