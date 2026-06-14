@@ -515,10 +515,10 @@ function FamiliarFigure({ cell, size, selected, hovered, setHovered, setSelected
     >
       {f.video ? (
         <HeroVideo
-          src={f.video}
-          mode={playMode}
+          idleSrc={f.idle ?? f.video}
+          moveSrc={f.video}
           hovered={hovered === cell.key}
-          expand={playMode === 'auto'}
+          inView={cell.inView}
           baseScale={videoScale * (videoAdjust[f.name] ?? 1) * cell.sizeVar}
         />
       ) : (
@@ -552,49 +552,77 @@ function FamiliarFigure({ cell, size, selected, hovered, setHovered, setSelected
   )
 }
 
-// Per-familiar looping video. Plays on hover (or always, in auto mode). Once a
-// cycle has started it always runs through to the last frame — dragging or the
-// pointer leaving never pauses it mid-play; we only stop *looping* so the current
-// cycle finishes, and the natural `ended` event parks it back on frame 1.
-function HeroVideo({ src, mode, hovered, expand, baseScale = 1.2 }) {
-  const ref = useRef(null)
+// Per-familiar video. Two transparent layers given identical treatment: an idle
+// "breathing" loop and the "move" clip. They hand off on whole cycles — hovering
+// lets the idle finish its current loop, then the move takes over; un-hovering
+// lets the move finish, then idle resumes. Only in-frame familiars decode video.
+function HeroVideo({ idleSrc, moveSrc, hovered, inView, baseScale = 1.2 }) {
+  const idleRef = useRef(null)
+  const moveRef = useRef(null)
+  const [phase, setPhase] = useState('idle') // which clip is currently active
+  const hoveredRef = useRef(hovered)
+  hoveredRef.current = hovered
 
+  // restart whichever clip just became active from its first frame
   useEffect(() => {
-    const v = ref.current
-    if (!v) return
-    if (mode === 'auto' || hovered) {
-      v.loop = true
-      v.play?.().catch(() => {})
-    } else {
-      // idle / pointer left: stop looping but let the current cycle play out to
-      // the last frame (onEnded parks it). Never pause mid-play.
-      v.loop = false
-    }
-  }, [mode, hovered])
+    const v = (phase === 'idle' ? idleRef : moveRef).current
+    if (v) { try { v.currentTime = 0 } catch (e) { /* not ready */ } }
+  }, [phase])
 
-  const onEnded = () => {
-    const v = ref.current
+  // idle: loops at rest; once hovered, stop looping so the cycle finishes and
+  // `ended` promotes us to the move clip
+  useEffect(() => {
+    const v = idleRef.current
     if (!v) return
-    v.pause?.()
-    try { v.currentTime = 0 } catch (e) { /* ignore */ }
+    if (phase !== 'idle') { v.pause?.(); return }
+    v.loop = !hovered
+    if (inView) v.play?.().catch(() => {})
+    else v.pause?.()
+  }, [phase, hovered, inView])
+
+  const onIdleEnded = () => {
+    if (hoveredRef.current) setPhase('move')
+    else { const v = idleRef.current; if (v) { try { v.currentTime = 0 } catch (e) {} v.play?.().catch(() => {}) } }
   }
 
+  // move: loops while hovered; once un-hovered, finishes its cycle and `ended`
+  // returns us to idle
+  useEffect(() => {
+    const v = moveRef.current
+    if (!v) return
+    if (phase !== 'move') { v.pause?.(); return }
+    v.loop = hovered
+    if (inView) v.play?.().catch(() => {})
+    else v.pause?.()
+  }, [phase, hovered, inView])
+
+  const onMoveEnded = () => {
+    if (!hoveredRef.current) setPhase('idle')
+    else { const v = moveRef.current; if (v) { try { v.currentTime = 0 } catch (e) {} v.play?.().catch(() => {}) } }
+  }
+
+  const layer = 'absolute inset-0 w-44 h-44 object-contain cursor-pointer'
   return (
-    <motion.video
-      ref={ref}
-      src={src}
-      muted
-      playsInline
-      preload="auto"
-      draggable={false}
-      onEnded={onEnded}
-      initial={{ scale: baseScale }}
-      animate={{ scale: baseScale }}
-      whileHover={expand ? { scale: baseScale * 1.12 } : undefined}
-      transition={spring}
-      style={{ willChange: 'transform' }}
-      className="w-44 h-44 object-contain cursor-pointer"
-    />
+    <div className="relative w-44 h-44">
+      <motion.video
+        ref={idleRef} src={idleSrc} muted playsInline preload="auto" draggable={false}
+        onEnded={onIdleEnded}
+        initial={{ scale: baseScale }}
+        animate={{ scale: baseScale, opacity: phase === 'idle' ? 1 : 0 }}
+        transition={spring}
+        style={{ willChange: 'transform, opacity' }}
+        className={layer}
+      />
+      <motion.video
+        ref={moveRef} src={moveSrc} muted playsInline preload="auto" draggable={false}
+        onEnded={onMoveEnded}
+        initial={{ scale: baseScale, opacity: 0 }}
+        animate={{ scale: baseScale, opacity: phase === 'move' ? 1 : 0 }}
+        transition={spring}
+        style={{ willChange: 'transform, opacity' }}
+        className={layer}
+      />
+    </div>
   )
 }
 

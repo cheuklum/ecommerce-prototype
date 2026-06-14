@@ -13,6 +13,15 @@ import move4 from '../assets/familiar-04-move.webm'
 import move5 from '../assets/familiar-05-move.webm'
 import move6 from '../assets/familiar-06-move.webm'
 import move7 from '../assets/familiar-07-move.webm'
+// idle "breathing" loops — 512² VP9 with the near-white studio background keyed
+// to transparent (alpha), so they blend on the cream canvas like the move clips.
+import idle1 from '../assets/familiar-01-idle.webm'
+import idle2 from '../assets/familiar-02-idle.webm'
+import idle3 from '../assets/familiar-03-idle.webm'
+import idle4 from '../assets/familiar-04-idle.webm'
+import idle5 from '../assets/familiar-05-idle.webm'
+import idle6 from '../assets/familiar-06-idle.webm'
+import idle7 from '../assets/familiar-07-idle.webm'
 
 // 360° spin frames (drag-to-rotate in the detail panel), extracted from each
 // familiar's *-360.mp4. Sorted by filename so they play in rotation order.
@@ -46,6 +55,7 @@ export const familiarTypes = [
       'A soft grey coat dusted with charcoal spots. Pebble takes in the world with quiet wonder and pads over the moment you go still.',
     frames: spin1,
     video: move1,
+    idle: idle1,
     videoScaleAdjust: 1.05,
     labelX: -20,
     labelY: 224,
@@ -63,6 +73,7 @@ export const familiarTypes = [
       'A warm, downy cream coat made for slow afternoons. Biscuit dozes easily and tucks in close when the light goes soft.',
     frames: spin2,
     video: move2,
+    idle: idle2,
     videoScaleAdjust: 0.85,
     labelX: 0,
     labelY: 190,
@@ -80,6 +91,7 @@ export const familiarTypes = [
       'A dappled fawn coat the colour of dry grass. Clover is gentle and a little shy, warming up with patience and a quiet voice.',
     frames: spin3,
     video: move3,
+    idle: idle3,
     labelX: -14,
     labelY: 210,
   },
@@ -96,6 +108,7 @@ export const familiarTypes = [
       'A warm clay-orange coat with a soft spine. Ember runs warm to the touch and wiggles all over when it senses you are excited.',
     frames: ember360,
     video: move4,
+    idle: idle4,
     lead: true, // the center hero of the experience view
     videoScaleAdjust: 0.7,
     labelX: 0,
@@ -114,6 +127,7 @@ export const familiarTypes = [
       'A sleek midnight coat that drinks the light. Pepper moves softly and watches closely, warming only for the ones it trusts.',
     frames: spin5,
     video: move5,
+    idle: idle5,
     videoScaleAdjust: 0.75,
     labelX: 0,
     labelY: 200,
@@ -131,6 +145,7 @@ export const familiarTypes = [
       'Soft as fresh snowfall with a pale, downy coat. Marshmallow drifts close on cold evenings and hums when it is content.',
     frames: spin6,
     video: move6,
+    idle: idle6,
     videoScaleAdjust: 0.95,
     labelX: -16,
     labelY: 230,
@@ -148,6 +163,7 @@ export const familiarTypes = [
       'A smoke-grey coat with a steady, easy temperament. Smokey keeps a calm presence and leans in when the room goes quiet.',
     frames: spin7,
     video: move7,
+    idle: idle7,
     labelX: 0,
     labelY: 224,
   },
