@@ -52,12 +52,35 @@ const TILE = TYPE_TILE.length
 const BASE_CELL = 280 // px between cell centres at spacing 1×
 const INTRO_ZOOM = 0.78 // camera scale at the start of the opening zoom
 
+// Swap where two breeds appear on the canvas. Keyed by breed name (survives
+// reordering); a bijection, so no two identical familiars ever become adjacent.
+const POS_SWAPS = [
+  ['Spotted Longhair', 'Cloud Merino'],
+  ['Snowdrift Longhair', 'Clay Ridgeback'],
+]
+const TYPE_SWAP = familiarTypes.map((_, i) => i)
+for (const [a, b] of POS_SWAPS) {
+  const ia = familiarTypes.findIndex((t) => t.breed === a)
+  const ib = familiarTypes.findIndex((t) => t.breed === b)
+  if (ia >= 0 && ib >= 0) [TYPE_SWAP[ia], TYPE_SWAP[ib]] = [TYPE_SWAP[ib], TYPE_SWAP[ia]]
+}
+
+// Pet names — every creature on the canvas gets one (stable per cell), so two
+// familiars of the same breed still read as distinct individuals.
+const NAMES = [
+  'Luna', 'Milo', 'Nori', 'Pip', 'Hazel', 'Oji', 'Suki', 'Bean', 'Wren', 'Tofu',
+  'Mochi', 'Yuzu', 'Cleo', 'Otis', 'Fig', 'Juniper', 'Pesto', 'Maple', 'Cocoa', 'Olive',
+  'Sesame', 'Dumpling', 'Waffle', 'Pickle', 'Tater', 'Noodle', 'Bramble', 'Fern', 'Dewey', 'Ash',
+  'Poppy', 'Sage', 'Coral', 'Bunny', 'Pumpkin', 'Acorn', 'Bobbin', 'Truffle', 'Gus', 'Momo',
+  'Kiki', 'Remy', 'Pia', 'Bodhi', 'Cricket', 'Sprout', 'Gizmo', 'Plum',
+]
+
 // Everything a single cell needs, derived purely from its coordinates. The grid
 // is sheared by `slope` so columns lean at the diagonal angle (the original
 // staggered-diagonal scatter), with stable per-cell jitter on top.
 function cellAt(c, r, geo) {
   const { cellX, cellY, slope, jitX, jitY } = geo
-  const ti = TYPE_TILE[((r % TILE) + TILE) % TILE][((c % TILE) + TILE) % TILE]
+  const ti = TYPE_SWAP[TYPE_TILE[((r % TILE) + TILE) % TILE][((c % TILE) + TILE) % TILE]]
   const baseX = c * cellX
   const baseY = r * cellY
   const jx = (hash2(c * 1.3 + 2.1, r * 0.7 + 9.2) * 2 - 1) * jitX
@@ -65,6 +88,8 @@ function cellAt(c, r, geo) {
   return {
     key: `${c}:${r}`,
     type: familiarTypes[ti],
+    // random-but-stable individual name, independent of breed
+    name: NAMES[Math.floor(hash2(c * 5.7 + 1.3, r * 3.1 + 4.9) * NAMES.length) % NAMES.length],
     worldX: baseX + slope * baseY + jx,
     worldY: baseY + jy,
     rot: (hash2(c + 1.1, r + 5.5) * 2 - 1) * 7,
@@ -83,13 +108,18 @@ export default function App() {
   const start = useRef({ x: 0, y: 0 })
   const origin = useRef({ x: 0, y: 0 })
   const moved = useRef(false)
+  const spacingTouched = useRef(false) // once the user drags the Spacing slider, stop auto-tracking the breakpoint
 
   // TEMP: live-tunable params (panel below)
   const [finalZoom, setFinalZoom] = useState(1.55) // camera scale after the opening zoom
-  const [spacing, setSpacing] = useState(1.05) // cell-gap multiplier
+  // looser scatter on laptop, denser on mobile (narrow viewports)
+  const [spacing, setSpacing] = useState(() =>
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 1.05 : 1.3
+  )
   const [diagonalDeg, setDiagonalDeg] = useState(26) // column lean of the scatter
   const [jitterX, setJitterX] = useState(0.5) // organic x offset
-  const [jitterY, setJitterY] = useState(3.0) // organic y offset
+  const [jitterY, setJitterY] = useState(4.0) // organic y offset
+  const [cameraY, setCameraY] = useState(90) // vertical camera offset (px on screen; negative = up)
   const [playMode, setPlayMode] = useState('hover') // 'auto' | 'hover' — video playback
   const [videoScale, setVideoScale] = useState(1.5) // global size of the animated familiars
   // per-familiar size multiplier (on top of videoScale), seeded from the data
@@ -101,6 +131,19 @@ export default function App() {
   const [labelPos, setLabelPos] = useState(() =>
     Object.fromEntries(familiarTypes.map((t) => [t.name, { x: t.labelX ?? -28, y: t.labelY ?? 190 }]))
   )
+
+  // Keep Spacing in sync with the viewport breakpoint as the window resizes,
+  // until the user overrides it with the slider.
+  useEffect(() => {
+    const onResize = () => {
+      if (spacingTouched.current) return
+      setSpacing(window.innerWidth < 768 ? 1.05 : 1.3)
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  const setSpacingManual = useCallback((v) => { spacingTouched.current = true; setSpacing(v) }, [])
 
   const onPointerDown = useCallback((e) => {
     if (selected) return
@@ -233,6 +276,7 @@ export default function App() {
             diagonalDeg={diagonalDeg}
             jitterX={jitterX}
             jitterY={jitterY}
+            cameraY={cameraY}
             playMode={playMode}
             videoScale={videoScale}
             videoAdjust={videoAdjust}
@@ -295,10 +339,11 @@ export default function App() {
       {/* TEMP control panel */}
       <TempControlPanel
         finalZoom={finalZoom} setFinalZoom={setFinalZoom}
-        spacing={spacing} setSpacing={setSpacing}
+        spacing={spacing} setSpacing={setSpacingManual}
         diagonalDeg={diagonalDeg} setDiagonalDeg={setDiagonalDeg}
         jitterX={jitterX} setJitterX={setJitterX}
         jitterY={jitterY} setJitterY={setJitterY}
+        cameraY={cameraY} setCameraY={setCameraY}
         playMode={playMode} setPlayMode={setPlayMode}
         videoScale={videoScale} setVideoScale={setVideoScale}
         videoAdjust={videoAdjust} setVideoAdjust={setVideoAdjust}
@@ -309,7 +354,7 @@ export default function App() {
   )
 }
 
-function ExperienceView({ finalZoom, spacing, diagonalDeg, jitterX, jitterY, playMode, videoScale, videoAdjust, labelIso, labelPos, offset, dragging, selected, setSelected, moved, onPointerDown, onPointerMove, onPointerUp }) {
+function ExperienceView({ finalZoom, spacing, diagonalDeg, jitterX, jitterY, cameraY, playMode, videoScale, videoAdjust, labelIso, labelPos, offset, dragging, selected, setSelected, moved, onPointerDown, onPointerMove, onPointerUp }) {
   const [hovered, setHovered] = useState(null)
   const [introDone, setIntroDone] = useState(false)
   const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
@@ -384,8 +429,8 @@ function ExperienceView({ finalZoom, spacing, diagonalDeg, jitterX, jitterY, pla
         onPointerUp={onPointerUp}
         onPointerLeave={onPointerUp}
         style={{ transformOrigin: '50% 50%' }}
-        initial={{ scale: INTRO_ZOOM }}
-        animate={{ scale: finalZoom }}
+        initial={{ scale: INTRO_ZOOM, y: cameraY }}
+        animate={{ scale: finalZoom, y: cameraY }}
         transition={introDone
           ? { type: 'spring', stiffness: 140, damping: 24 }
           : { delay: 2, duration: 1.6, ease: [0.22, 1, 0.36, 1] }}
@@ -466,13 +511,12 @@ function FamiliarFigure({ cell, size, selected, hovered, setHovered, setSelected
       transition={{ ...spring, delay: visible ? cell.popDelay : 0 }}
       onPointerEnter={() => setHovered(cell.key)}
       onPointerLeave={() => setHovered(null)}
-      onClick={() => { if (!moved.current) setSelected({ ...f, key: cell.key }) }}
+      onClick={() => { if (!moved.current) setSelected({ ...f, key: cell.key, name: cell.name, typeName: f.name }) }}
     >
       {f.video ? (
         <HeroVideo
           src={f.video}
           mode={playMode}
-          dragging={dragging}
           hovered={hovered === cell.key}
           expand={playMode === 'auto'}
           baseScale={videoScale * (videoAdjust[f.name] ?? 1) * cell.sizeVar}
@@ -499,8 +543,8 @@ function FamiliarFigure({ cell, size, selected, hovered, setHovered, setSelected
             className="absolute z-20 whitespace-nowrap pointer-events-none text-dark-brown flex flex-col leading-none"
             style={{ left: `${labelPos[f.name]?.x ?? -28}px`, top: `${labelPos[f.name]?.y ?? 190}px`, transform: `rotate(${labelIso}deg) skewX(18deg)`, transformOrigin: 'left top' }}
           >
-            <span className="font-display font-bold text-xs">{f.name}</span>
-            <span className="font-display text-[9px] text-right text-dark-brown/70 mt-0.5">{f.personality}</span>
+            <span className="font-display font-bold text-xs">{cell.name}</span>
+            <span className="font-display text-[9px] text-right text-dark-brown/70 mt-0.5">{f.breed}</span>
           </motion.figcaption>
         )}
       </AnimatePresence>
@@ -508,35 +552,25 @@ function FamiliarFigure({ cell, size, selected, hovered, setHovered, setSelected
   )
 }
 
-// Looping video for a familiar. Controlled play/pause: parks on frame 1 when it
-// shouldn't play (idle in hover mode, or during a drag) and loops when it should.
-function HeroVideo({ src, mode, dragging, hovered, expand, baseScale = 1.2 }) {
+// Per-familiar looping video. Plays on hover (or always, in auto mode). Once a
+// cycle has started it always runs through to the last frame — dragging or the
+// pointer leaving never pauses it mid-play; we only stop *looping* so the current
+// cycle finishes, and the natural `ended` event parks it back on frame 1.
+function HeroVideo({ src, mode, hovered, expand, baseScale = 1.2 }) {
   const ref = useRef(null)
 
   useEffect(() => {
     const v = ref.current
     if (!v) return
-    if (mode === 'auto') {
-      v.loop = true
-      if (!dragging) {
-        v.play?.().catch(() => {})
-      } else {
-        v.pause?.()
-      }
-      return
-    }
-    // hover mode
-    if (dragging) { v.pause?.(); return }
-    if (hovered) {
+    if (mode === 'auto' || hovered) {
       v.loop = true
       v.play?.().catch(() => {})
     } else {
-      // mouse left: don't snap back — stop looping and let the current cycle
-      // finish to the last frame (onEnded parks it on frame 1).
+      // idle / pointer left: stop looping but let the current cycle play out to
+      // the last frame (onEnded parks it). Never pause mid-play.
       v.loop = false
-      if (!v.paused) v.play?.().catch(() => {})
     }
-  }, [mode, dragging, hovered])
+  }, [mode, hovered])
 
   const onEnded = () => {
     const v = ref.current
@@ -685,7 +719,9 @@ function DetailPanel({ familiar, onClose }) {
 
         {/* Details + CTA */}
         <div className="relative z-10 mt-6">
-          <p className="text-sm text-dark-brown/60 leading-relaxed mb-5">{familiar.detail}</p>
+          <p className="text-sm text-dark-brown/60 leading-relaxed mb-5">
+            {(familiar.detail || '').replaceAll(familiar.typeName ?? familiar.name, familiar.name)}
+          </p>
           <dl className="border-t border-dark-brown/10 mb-6">
             {[
               ['Personality', familiar.personality],
@@ -758,8 +794,8 @@ function GridView() {
 }
 
 // ─── TEMP: floating, collapsible tuning panel ────────────────────────────────
-function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagonalDeg, setDiagonalDeg, jitterX, setJitterX, jitterY, setJitterY, playMode, setPlayMode, videoScale, setVideoScale, videoAdjust, setVideoAdjust, labelIso, setLabelIso, labelPos, setLabelPos }) {
-  const [collapsed, setCollapsed] = useState(false)
+function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagonalDeg, setDiagonalDeg, jitterX, setJitterX, jitterY, setJitterY, cameraY, setCameraY, playMode, setPlayMode, videoScale, setVideoScale, videoAdjust, setVideoAdjust, labelIso, setLabelIso, labelPos, setLabelPos }) {
+  const [collapsed, setCollapsed] = useState(true)
 
   const rows = [
     { label: 'Final zoom', value: finalZoom, set: setFinalZoom, min: 0.8, max: 2.5, step: 0.05, fmt: (v) => v.toFixed(2) + '×' },
@@ -767,6 +803,7 @@ function TempControlPanel({ finalZoom, setFinalZoom, spacing, setSpacing, diagon
     { label: 'Diagonal', value: diagonalDeg, set: setDiagonalDeg, min: 0, max: 45, step: 1, fmt: (v) => v + '°' },
     { label: 'Jitter X', value: jitterX, set: setJitterX, min: 0, max: 10, step: 0.5, fmt: (v) => v.toFixed(1) },
     { label: 'Jitter Y', value: jitterY, set: setJitterY, min: 0, max: 10, step: 0.5, fmt: (v) => v.toFixed(1) },
+    { label: 'Camera Y', value: cameraY, set: setCameraY, min: -200, max: 200, step: 1, fmt: (v) => v + 'px' },
     { label: 'Video size', value: videoScale, set: setVideoScale, min: 0.8, max: 3, step: 0.05, fmt: (v) => v.toFixed(2) + '×' },
     { label: 'Iso angle', value: labelIso, set: setLabelIso, min: -60, max: 20, step: 1, fmt: (v) => v + '°' },
   ]

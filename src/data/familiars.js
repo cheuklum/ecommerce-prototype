@@ -107,7 +107,7 @@ export const familiarTypes = [
     personality: 'Quiet Watcher',
     collection: 'Midnight Series',
     spec: 'Familiar ø 26 · v03',
-    breed: 'Midnight Sleek',
+    breed: 'Midnight Shorthair',
     size: '26 cm',
     temper: 'Watchful',
     detail:
@@ -124,7 +124,7 @@ export const familiarTypes = [
     personality: 'Snowy Softie',
     collection: 'Drift Series',
     spec: 'Familiar ø 27 · v03',
-    breed: 'Drift Down',
+    breed: 'Snowdrift Longhair',
     size: '27 cm',
     temper: 'Cuddly',
     detail:
