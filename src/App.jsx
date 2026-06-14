@@ -601,26 +601,29 @@ function HeroVideo({ idleSrc, moveSrc, hovered, inView, baseScale = 1.2 }) {
     else { const v = moveRef.current; if (v) { try { v.currentTime = 0 } catch (e) {} v.play?.().catch(() => {}) } }
   }
 
+  // Cross-fade without a coverage gap: the incoming clip fades IN on top while
+  // the outgoing one stays fully opaque underneath, then fades out only after
+  // it's been covered. Total opacity never dips, so the cream canvas can't flash
+  // through between the two clips. Tweens (not springs) so opacity never
+  // overshoots below 1 mid-transition.
+  const fadeIn = { duration: 0.22, ease: 'easeOut' }
+  const fadeOut = { duration: 0.22, ease: 'easeIn', delay: 0.22 }
   const layer = 'absolute inset-0 w-44 h-44 object-contain cursor-pointer'
+  const layerProps = (active) => ({
+    style: { scale: baseScale, willChange: 'opacity', zIndex: active ? 2 : 1 },
+    animate: { opacity: active ? 1 : 0 },
+    transition: active ? fadeIn : fadeOut,
+    className: layer,
+  })
   return (
     <div className="relative w-44 h-44">
       <motion.video
         ref={idleRef} src={idleSrc} muted playsInline preload="auto" draggable={false}
-        onEnded={onIdleEnded}
-        initial={{ scale: baseScale }}
-        animate={{ scale: baseScale, opacity: phase === 'idle' ? 1 : 0 }}
-        transition={spring}
-        style={{ willChange: 'transform, opacity' }}
-        className={layer}
+        onEnded={onIdleEnded} initial={false} {...layerProps(phase === 'idle')}
       />
       <motion.video
         ref={moveRef} src={moveSrc} muted playsInline preload="auto" draggable={false}
-        onEnded={onMoveEnded}
-        initial={{ scale: baseScale, opacity: 0 }}
-        animate={{ scale: baseScale, opacity: phase === 'move' ? 1 : 0 }}
-        transition={spring}
-        style={{ willChange: 'transform, opacity' }}
-        className={layer}
+        onEnded={onMoveEnded} initial={false} {...layerProps(phase === 'move')}
       />
     </div>
   )
