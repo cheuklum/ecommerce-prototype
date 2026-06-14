@@ -33,9 +33,9 @@ DEF_BLEND=0.08
 # Tighter similarity keeps that bright fur opaque (so it shows its true value
 # instead of fading into the cream); the small blend keeps the floor-shadow halo
 # from creeping back in on the grey breeds.
-#   01 Spotted Longhair · 02 Cloud Merino · 07 Slate Shorthair
-sim_for()   { case "$1" in 01) echo 0.07;; 02) echo 0.04;; 07) echo 0.07;; *) echo "$DEF_SIM";; esac; }
-blend_for() { case "$1" in 01) echo 0.04;; 02) echo 0.01;; 07) echo 0.04;; *) echo "$DEF_BLEND";; esac; }
+#   01 Spotted Longhair · 02 Cloud Merino · 06 Snowdrift Longhair · 07 Slate Shorthair
+sim_for()   { case "$1" in 01) echo 0.07;; 02) echo 0.04;; 06) echo 0.04;; 07) echo 0.07;; *) echo "$DEF_SIM";; esac; }
+blend_for() { case "$1" in 01) echo 0.04;; 02) echo 0.01;; 06) echo 0.01;; 07) echo 0.04;; *) echo "$DEF_BLEND";; esac; }
 
 encode() { # <src.mp4> <size> <out.webm> <sim> <blend>
   local src=$1 size=$2 out=$3 sim=$4 blend=$5
