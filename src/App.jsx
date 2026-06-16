@@ -563,19 +563,22 @@ function HeroVideo({ idleSrc, moveSrc, hovered, inView, baseScale = 1.2 }) {
   const hoveredRef = useRef(hovered)
   hoveredRef.current = hovered
 
-  // restart whichever clip just became active from its first frame
+  // restart whichever clip just became active from its first frame, reset speed
   useEffect(() => {
     const v = (phase === 'idle' ? idleRef : moveRef).current
-    if (v) { try { v.currentTime = 0 } catch (e) { /* not ready */ } }
+    if (v) {
+      try { v.currentTime = 0 } catch (e) { /* not ready */ }
+      v.playbackRate = 1
+    }
   }, [phase])
 
-  // idle: loops at rest; once hovered, stop looping so the cycle finishes and
-  // `ended` promotes us to the move clip
+  // idle: loops at rest; on hover, speeds up to finish the current cycle quickly
   useEffect(() => {
     const v = idleRef.current
     if (!v) return
     if (phase !== 'idle') { v.pause?.(); return }
     v.loop = !hovered
+    v.playbackRate = hovered ? 4 : 1
     if (inView) v.play?.().catch(() => {})
     else v.pause?.()
   }, [phase, hovered, inView])
@@ -791,7 +794,7 @@ function GridView() {
         className="max-w-5xl pt-10 pb-12"
       >
         <h1 className="font-display font-medium text-dark-brown text-6xl md:text-8xl leading-[0.95] mb-6">
-          Explore the<br />Familiar collection
+          Meet our<br />familiars
         </h1>
         <p className="text-dark-brown/60 max-w-md leading-relaxed">
           Every Familiar is designed to engage all of the senses. Soft textures and lifelike warmth turn quiet moments into ones worth keeping.
