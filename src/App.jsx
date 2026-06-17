@@ -543,7 +543,7 @@ function FamiliarFigure({ cell, size, selected, hovered, setHovered, setSelected
             className="absolute z-20 whitespace-nowrap pointer-events-none text-dark-brown flex flex-col leading-none"
             style={{ left: `${labelPos[f.name]?.x ?? -28}px`, top: `${labelPos[f.name]?.y ?? 190}px`, transform: `rotate(${labelIso}deg) skewX(18deg)`, transformOrigin: 'left top' }}
           >
-            <span className="font-display font-bold text-xs">{cell.name}</span>
+            <span className="font-display font-bold text-xs">"{cell.name}"</span>
             <span className="font-display text-[9px] text-right text-dark-brown/70 mt-0.5">{f.breed}</span>
           </motion.figcaption>
         )}
@@ -731,7 +731,7 @@ function DetailPanel({ familiar, onClose }) {
       {/* Scrollable content — the 360 stays full-size; details flow below it */}
       <div className="h-full overflow-y-auto px-6 md:px-10 py-20">
         <h1 className="relative z-10 font-display font-medium text-dark-brown text-6xl md:text-7xl leading-none mb-4">
-          {familiar.name}
+          "{familiar.name}"
         </h1>
 
         {/* Hero — interactive 360 spin if frames exist, else static image.
@@ -794,7 +794,7 @@ function GridView() {
         className="max-w-5xl pt-10 pb-12"
       >
         <h1 className="font-display font-medium text-dark-brown text-6xl md:text-8xl leading-[0.95] mb-6">
-          Meet our<br />familiars
+          Meet our<br />Familiars
         </h1>
         <p className="text-dark-brown/60 max-w-md leading-relaxed">
           Every Familiar is designed to engage all of the senses. Soft textures and lifelike warmth turn quiet moments into ones worth keeping.
@@ -817,7 +817,7 @@ function GridView() {
               className="w-2/3 h-2/3 object-contain drop-shadow-xl group-hover:scale-105 transition-transform"
             />
             <div className="text-center mt-4">
-              <p className="font-display font-medium text-dark-brown text-lg">{t.name}</p>
+              <p className="font-display font-medium text-dark-brown text-lg">"{t.name}"</p>
               <p className="text-sm text-dark-brown/50">{t.collection}</p>
             </div>
           </motion.div>
